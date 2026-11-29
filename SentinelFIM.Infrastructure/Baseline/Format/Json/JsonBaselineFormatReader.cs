@@ -1,8 +1,8 @@
 ﻿using Microsoft.Extensions.Logging;
 using SentinelFIM.Core.Baseline;
+using SentinelFIM.Core.Baseline.Models.Baseline;
 using SentinelFIM.Core.Identifiers;
 using SentinelFIM.Core.Models;
-using SentinelFIM.Core.Models.Baseline;
 using SentinelFIM.Infrastructure.Baseline.Creator;
 using System.Diagnostics;
 using System.Text.Json;
@@ -11,12 +11,12 @@ namespace SentinelFIM.Infrastructure.Baseline.Store.Json
 {
 	// Algorithm is autosupplied via DI container temporarily for baselinecreator.
 	// This class is responsible for saving and loading baseline data in JSON format.
-	public class JsonBaselineReader : IBaselineReader
+	public class JsonBaselineFormatReader : IBaselineFormatReader
 	{
 		public string Format => OutputFormat.Json;
 		
-		private readonly ILogger<JsonBaselineReader> _logger;
-		public JsonBaselineReader(ILogger<JsonBaselineReader> logger)
+		private readonly ILogger<JsonBaselineFormatReader> _logger;
+		public JsonBaselineFormatReader(ILogger<JsonBaselineFormatReader> logger)
 		{
 			_logger = logger;
 		}

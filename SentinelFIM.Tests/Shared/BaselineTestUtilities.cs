@@ -15,7 +15,7 @@ namespace SentinelFIM.Tests.Shared
 	public static class BaselineTestUtilities
 	{
 		// Logger Mocks for testing
-		private static readonly Mock<ILogger<JsonBaselineWriter>> _loggerWriterMock = new Mock<ILogger<JsonBaselineWriter>>();
+		private static readonly Mock<ILogger<JsonBaselineFormatWriter>> _loggerWriterMock = new Mock<ILogger<JsonBaselineFormatWriter>>();
 		private static readonly Mock<ILogger<BaselineCreator>> _loggerCreatorMock = new Mock<ILogger<BaselineCreator>>();
 		private static readonly Mock<ILogger<FileSystemProvider>> _loggerFSMock = new Mock<ILogger<FileSystemProvider>>();
 
@@ -23,7 +23,7 @@ namespace SentinelFIM.Tests.Shared
 		private static readonly SHA256HashProvider _hashProvider = new SHA256HashProvider();
 		private static readonly FileSystemProvider _fileSystemProvider = new FileSystemProvider(_loggerFSMock.Object);
 		private static readonly BaselineCreator _baselineCreator = new BaselineCreator(_loggerCreatorMock.Object, _fileSystemProvider, _hashProvider);
-		private static readonly JsonBaselineWriter _baselineWriter = new JsonBaselineWriter(_loggerWriterMock.Object, _baselineCreator);
+		private static readonly JsonBaselineFormatWriter _baselineWriter = new JsonBaselineFormatWriter(_loggerWriterMock.Object, _baselineCreator);
 
 		//Methods create baseline using Path.Combine to ensure the path is not set to exe directory
 		//but rather the test fixture copy.

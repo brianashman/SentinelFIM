@@ -1,7 +1,7 @@
 ﻿using Microsoft.Extensions.Logging;
 using SentinelFIM.Console.Commands.BaselineCommands.Settings;
-using SentinelFIM.Core.Models.Monitoring;
 using SentinelFIM.Core.Monitoring.Baseline;
+using SentinelFIM.Core.Monitoring.Models.Monitoring;
 using Spectre.Console;
 using Spectre.Console.Cli;
 

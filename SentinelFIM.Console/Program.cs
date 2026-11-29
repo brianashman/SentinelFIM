@@ -23,8 +23,8 @@ builder.Logging.ClearProviders();
 #region Services
 //Infrastructure & Core Services
 builder.Services.AddSingleton<IHashProvider, SHA256HashProvider>();
-builder.Services.AddSingleton<IBaselineReader, JsonBaselineReader>();
-builder.Services.AddSingleton<IBaselineWriter, JsonBaselineWriter>();
+builder.Services.AddSingleton<IBaselineFormatReader, JsonBaselineFormatReader>();
+builder.Services.AddSingleton<IBaselineFormatWriter, JsonBaselineFormatWriter>();
 builder.Services.AddSingleton<IBaselineFormat, JsonBaselineFormat>();
 builder.Services.AddSingleton<BaselineCreator>();
 builder.Services.AddSingleton<IIntegrityMonitor, PollingBaselineFileMonitor>();

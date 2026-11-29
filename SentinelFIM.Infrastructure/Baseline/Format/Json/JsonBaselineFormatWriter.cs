@@ -1,8 +1,8 @@
 ﻿using Microsoft.Extensions.Logging;
+using SentinelFIM.Core.Baseline;
 using SentinelFIM.Core.Baseline.Format;
+using SentinelFIM.Core.Baseline.Models.Baseline;
 using SentinelFIM.Core.Identifiers;
-using SentinelFIM.Core.Models;
-using SentinelFIM.Core.Models.Baseline;
 using SentinelFIM.Infrastructure.Baseline.Creator;
 using System;
 using System.Collections.Generic;
@@ -13,17 +13,17 @@ using System.Text.Json;
 namespace SentinelFIM.Infrastructure.Baseline.Store.Json
 {
 	//Add algorithm support to the baseline metadata after factory pattern is implemented for baseline creation
-	public class JsonBaselineWriter : IBaselineWriter
+	public class JsonBaselineFormatWriter : IBaselineFormatWriter
 	{
 		public string Format => OutputFormat.Json;
-		private readonly ILogger<JsonBaselineWriter> _logger;
+		private readonly ILogger<JsonBaselineFormatWriter> _logger;
 		private readonly BaselineCreator _baselineCreator;
-		public JsonBaselineWriter(ILogger<JsonBaselineWriter> logger, BaselineCreator baselineCreator)
+		public JsonBaselineFormatWriter(ILogger<JsonBaselineFormatWriter> logger, BaselineCreator baselineCreator)
 		{
 			_logger = logger;
 			_baselineCreator = baselineCreator;
 		}
-		public BaselineResults SaveBaseline(string path, string outputPath, bool isRecursive, CancellationToken cancellationToken)
+		public CreateBaselineResults SaveBaseline(string path, string outputPath, bool isRecursive, CancellationToken cancellationToken)
 		{
 			Stopwatch timer = new();
 			string createdOutputFile = Path.GetFullPath(outputPath);
@@ -32,7 +32,7 @@ namespace SentinelFIM.Infrastructure.Baseline.Store.Json
 			bool isFile = File.Exists(path);
 
 			timer.Start();
-			List<ScanResult> baseline = new();
+			List<BaselineEntry> baseline = new();
 			if (isDirectory)
 			{
 				baseline.AddRange(_baselineCreator.CreateDirectoryBaseline(path, isRecursive, cancellationToken));
@@ -53,7 +53,7 @@ namespace SentinelFIM.Infrastructure.Baseline.Store.Json
 				if (baseline.Count == 0)
 				{
 					_logger.LogWarning("No baseline data to save.");
-					return new BaselineResults(0, String.Empty, TimeSpan.Zero, 0);
+					return new CreateBaselineResults(0, String.Empty, TimeSpan.Zero, 0);
 				}
 				var serializerOptions = new JsonSerializerOptions
 				{
@@ -78,7 +78,7 @@ namespace SentinelFIM.Infrastructure.Baseline.Store.Json
 				throw;
 			}
 			long length = new FileInfo(createdOutputFile).Length;
-			return new BaselineResults(baseline.Count, createdOutputFile, timer.Elapsed, length);
+			return new CreateBaselineResults(baseline.Count, createdOutputFile, timer.Elapsed, length);
 		}
 	}
 }

@@ -1,4 +1,4 @@
-﻿using SentinelFIM.Core.Models.Monitoring;
+﻿using SentinelFIM.Core.Monitoring.Models.Monitoring;
 using System;
 using System.Collections.Generic;
 using System.Text;

@@ -1,4 +1,5 @@
 ﻿using Microsoft.Extensions.Logging;
+using SentinelFIM.Core.Baseline;
 using SentinelFIM.Core.Files;
 using SentinelFIM.Core.Hashing;
 using SentinelFIM.Core.Models;
@@ -16,7 +17,7 @@ namespace SentinelFIM.Infrastructure.Baseline.Creator
 			_fileProvider = fileProvider;
 			_hashProvider = hashProvider;
 		}
-		public IEnumerable<ScanResult> CreateDirectoryBaseline(string directoryPath, bool isRecursive, CancellationToken cancellationToken)
+		public IEnumerable<BaselineEntry> CreateDirectoryBaseline(string directoryPath, bool isRecursive, CancellationToken cancellationToken)
 		{
 			_logger.LogInformation("Creating baseline for directory: {Path}, Recursive: {Recursive}", directoryPath, isRecursive);
 
@@ -33,14 +34,14 @@ namespace SentinelFIM.Infrastructure.Baseline.Creator
 			}
 		}
 
-		public ScanResult CreateFileBaseline(string path)
+		public BaselineEntry CreateFileBaseline(string path)
 		{
 			FileInfo info = new(path);
 
 			if(!info.Exists) throw new FileNotFoundException("File not found: " + path);
 			using Stream stream = File.OpenRead(path);
 
-			return new ScanResult
+			return new BaselineEntry
 			{
 				FileName = info.Name,
 				Path = Path.GetFullPath(path),

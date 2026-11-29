@@ -2,7 +2,7 @@
 using Moq;
 using SentinelFIM.Core.Baseline;
 using SentinelFIM.Core.Hashing;
-using SentinelFIM.Core.Models.Monitoring;
+using SentinelFIM.Core.Monitoring.Models.Monitoring;
 using SentinelFIM.Infrastructure.Baseline.Store.Json;
 using SentinelFIM.Infrastructure.Hashing;
 using SentinelFIM.Infrastructure.Monitoring.Baseline;
@@ -17,10 +17,10 @@ namespace SentinelFIM.Tests
 	public class PollingBaselineFileMonitorContinuousTests
 	{
 		private readonly Mock<ILogger<PollingBaselineFileMonitor>> _pollingLoggerMock;
-		private readonly Mock<ILogger<JsonBaselineReader>> _readerLoggerMock;
+		private readonly Mock<ILogger<JsonBaselineFormatReader>> _readerLoggerMock;
 
 		private readonly IHashProvider _hashProvider;
-		private readonly IBaselineReader _baselineReader;
+		private readonly IBaselineFormatReader _baselineReader;
 		private readonly TimeSpan _timeout = TimeSpan.FromSeconds(10);
 
 		private const int _intervalSeconds = 2; // Interval for polling in seconds
@@ -30,10 +30,10 @@ namespace SentinelFIM.Tests
 		public PollingBaselineFileMonitorContinuousTests()
 		{
 			_pollingLoggerMock = new Mock<ILogger<PollingBaselineFileMonitor>>();
-			_readerLoggerMock = new Mock<ILogger<JsonBaselineReader>>();
+			_readerLoggerMock = new Mock<ILogger<JsonBaselineFormatReader>>();
 
 			_hashProvider = new SHA256HashProvider();
-			_baselineReader = new JsonBaselineReader(_readerLoggerMock.Object);
+			_baselineReader = new JsonBaselineFormatReader(_readerLoggerMock.Object);
 			_baselineFileMonitor = new PollingBaselineFileMonitor(_pollingLoggerMock.Object, _hashProvider, _baselineReader);
 		}
 

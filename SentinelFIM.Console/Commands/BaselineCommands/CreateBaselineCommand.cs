@@ -2,9 +2,9 @@
 using Microsoft.Extensions.Logging;
 using SentinelFIM.Console.Commands.BaselineCommands.Settings;
 using SentinelFIM.Core.Baseline.Format;
+using SentinelFIM.Core.Baseline.Models.Baseline;
 using SentinelFIM.Core.Identifiers;
 using SentinelFIM.Core.Models;
-using SentinelFIM.Core.Models.Baseline;
 using Spectre.Console;
 using Spectre.Console.Cli;
 using System.Diagnostics;
@@ -16,10 +16,10 @@ namespace SentinelFIM.Console.Commands.BaselineCommands
 	//Reminder to implement results display for baseline creation.
 	public class CreateBaselineCommand: Command<CreateBaselineSettings>
 	{
-		private readonly IBaselineWriter _baselineWriter;
+		private readonly IBaselineFormatWriter _baselineWriter;
 		private readonly ILogger<CreateBaselineCommand> _logger;
 		private readonly Core.Files.IFileProvider _fileProvider;
-		public CreateBaselineCommand(IBaselineWriter baselineWriter, ILogger<CreateBaselineCommand> logger, Core.Files.IFileProvider fileProvider)
+		public CreateBaselineCommand(IBaselineFormatWriter baselineWriter, ILogger<CreateBaselineCommand> logger, Core.Files.IFileProvider fileProvider)
 		{
 			_baselineWriter = baselineWriter;
 			_logger = logger;
@@ -143,7 +143,7 @@ namespace SentinelFIM.Console.Commands.BaselineCommands
 				AnsiConsole.MarkupLine("[blue]Note:[/] Baseline creation time depends on the number of files and the size of the directory tree.");
 				var panel = new Panel("[yellow]Press [bold red]Ctrl+C[/] to stop creation[/]").BorderColor(Color.Red);
 				AnsiConsole.Write(panel);
-				BaselineResults results = new BaselineResults(0, String.Empty, TimeSpan.Zero, 0);
+				CreateBaselineResults results = new CreateBaselineResults(0, String.Empty, TimeSpan.Zero, 0);
 				AnsiConsole.Status()
 					.Spinner(Spinner.Known.Dots10)
 					.SpinnerStyle(Style.Parse("green"))

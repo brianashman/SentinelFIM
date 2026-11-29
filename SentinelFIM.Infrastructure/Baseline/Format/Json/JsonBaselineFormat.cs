@@ -1,8 +1,8 @@
 ﻿using SentinelFIM.Core.Baseline;
 using SentinelFIM.Core.Baseline.Format;
+using SentinelFIM.Core.Baseline.Models.Baseline;
 using SentinelFIM.Core.Identifiers;
 using SentinelFIM.Core.Models;
-using SentinelFIM.Core.Models.Baseline;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -16,10 +16,10 @@ namespace SentinelFIM.Infrastructure.Baseline.Store.Json
 	{
 		public string Format => OutputFormat.Json;
 
-		private readonly IBaselineReader _baselineReader;
-		private readonly IBaselineWriter _baselineWriter;
+		private readonly IBaselineFormatReader _baselineReader;
+		private readonly IBaselineFormatWriter _baselineWriter;
 
-		public JsonBaselineFormat(IBaselineReader baselineReader, IBaselineWriter baselineWriter)
+		public JsonBaselineFormat(IBaselineFormatReader baselineReader, IBaselineFormatWriter baselineWriter)
 		{
 			_baselineReader = baselineReader;
 			_baselineWriter = baselineWriter;
@@ -30,7 +30,7 @@ namespace SentinelFIM.Infrastructure.Baseline.Store.Json
 			return _baselineReader.LoadBaseline(path);
 		}
 
-		public BaselineResults SaveBaseline(string path, string outputPath, bool isRecursive, CancellationToken cancellationToken)
+		public CreateBaselineResults SaveBaseline(string path, string outputPath, bool isRecursive, CancellationToken cancellationToken)
 		{
 			return _baselineWriter.SaveBaseline(path, outputPath, isRecursive, cancellationToken);
 		}

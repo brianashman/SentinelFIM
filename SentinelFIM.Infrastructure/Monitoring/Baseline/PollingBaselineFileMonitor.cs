@@ -2,9 +2,8 @@
 using SentinelFIM.Core.Baseline;
 using SentinelFIM.Core.Files;
 using SentinelFIM.Core.Hashing;
-using SentinelFIM.Core.Models;
-using SentinelFIM.Core.Models.Monitoring;
 using SentinelFIM.Core.Monitoring.Baseline;
+using SentinelFIM.Core.Monitoring.Models.Monitoring;
 using System.Diagnostics;
 
 namespace SentinelFIM.Infrastructure.Monitoring.Baseline
@@ -32,18 +31,18 @@ namespace SentinelFIM.Infrastructure.Monitoring.Baseline
 	public class PollingBaselineFileMonitor : IIntegrityMonitor
 	{
 		private readonly ILogger<PollingBaselineFileMonitor> _logger;
-		private readonly Dictionary<string, ScanResult> _inMemoryBaseline;
+		private readonly Dictionary<string, BaselineEntry> _inMemoryBaseline;
 		private readonly IHashProvider _hashProvider;
-		private readonly IBaselineReader _baselineReader;
+		private readonly IBaselineFormatReader _baselineReader;
 		private string? baselinePath = null;
 		public event EventHandler<MonitoringStatus>? StatusChanged;
 
-		public PollingBaselineFileMonitor(ILogger<PollingBaselineFileMonitor> logger, IHashProvider hashProvider, IBaselineReader baselineReader)
+		public PollingBaselineFileMonitor(ILogger<PollingBaselineFileMonitor> logger, IHashProvider hashProvider, IBaselineFormatReader baselineReader)
 		{
 			_logger = logger;
 			_hashProvider = hashProvider;
 			_baselineReader = baselineReader;
-			_inMemoryBaseline = new Dictionary<string, ScanResult>();
+			_inMemoryBaseline = new Dictionary<string, BaselineEntry>();
 		}
 		private void LoadBaseline(string path)
 		{

@@ -1,8 +1,8 @@
 ﻿using Microsoft.Extensions.Logging;
 using Moq;
+using SentinelFIM.Core.Baseline;
 using SentinelFIM.Core.Files;
 using SentinelFIM.Core.Hashing;
-using SentinelFIM.Core.Models;
 using SentinelFIM.Infrastructure.Baseline.Creator;
 using SentinelFIM.Tests.Shared;
 
@@ -48,7 +48,7 @@ namespace SentinelFIM.Tests
 		{
 			var fileName = "file1.txt";
 			var targetPath = Path.Combine(_testDirectoryPath, fileName);
-			ScanResult result = _baselineCreator.CreateFileBaseline(targetPath);
+			BaselineEntry result = _baselineCreator.CreateFileBaseline(targetPath);
 
 			Assert.Equal(_testHashValue, result.Hash);
 			Assert.Equal(_testHashAlgorithm, result.Algorithm);

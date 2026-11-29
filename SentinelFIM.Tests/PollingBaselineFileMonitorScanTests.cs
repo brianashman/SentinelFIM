@@ -15,9 +15,9 @@ namespace SentinelFIM.Tests
 	public class PollingBaselineFileMonitorScanTests
 	{
 		private readonly Mock<ILogger<PollingBaselineFileMonitor>> _monitorLoggerMock;
-		private readonly Mock<ILogger<JsonBaselineReader>> _readerLoggerMock;
+		private readonly Mock<ILogger<JsonBaselineFormatReader>> _readerLoggerMock;
 
-		private readonly IBaselineReader _baselineReader;
+		private readonly IBaselineFormatReader _baselineReader;
 		private readonly IHashProvider _hashProvider;
 		private readonly TimeSpan _timeout = TimeSpan.FromSeconds(10);
 
@@ -27,9 +27,9 @@ namespace SentinelFIM.Tests
 		public PollingBaselineFileMonitorScanTests()
 		{
 			_monitorLoggerMock = new Mock<ILogger<PollingBaselineFileMonitor>>();
-			_readerLoggerMock = new Mock<ILogger<JsonBaselineReader>>();
+			_readerLoggerMock = new Mock<ILogger<JsonBaselineFormatReader>>();
 			_hashProvider = new SHA256HashProvider();
-			_baselineReader = new JsonBaselineReader(_readerLoggerMock.Object);
+			_baselineReader = new JsonBaselineFormatReader(_readerLoggerMock.Object);
 			_baselineFileMonitor = new PollingBaselineFileMonitor(_monitorLoggerMock.Object, _hashProvider, _baselineReader);
 		}
 

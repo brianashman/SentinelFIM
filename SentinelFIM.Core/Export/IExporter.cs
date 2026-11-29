@@ -1,9 +1,9 @@
-﻿using SentinelFIM.Core.Models;
+﻿using SentinelFIM.Core.Baseline;
 
 namespace SentinelFIM.Core.Export
 {
 	public interface IExporter
 	{
-		void Export(ScanResult result);
+		void Export(BaselineEntry result);
 	}
 }
