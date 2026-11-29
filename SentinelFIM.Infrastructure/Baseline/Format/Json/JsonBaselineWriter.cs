@@ -1,5 +1,5 @@
 ﻿using Microsoft.Extensions.Logging;
-using SentinelFIM.Core.Baseline;
+using SentinelFIM.Core.Baseline.Format;
 using SentinelFIM.Core.Identifiers;
 using SentinelFIM.Core.Models;
 using SentinelFIM.Core.Models.Baseline;

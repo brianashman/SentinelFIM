@@ -1,7 +1,8 @@
 ﻿using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Logging;
 using SentinelFIM.Console.Commands.BaselineCommands.Settings;
-using SentinelFIM.Core.Baseline;
+using SentinelFIM.Core.Baseline.Format;
+using SentinelFIM.Core.Identifiers;
 using SentinelFIM.Core.Models;
 using SentinelFIM.Core.Models.Baseline;
 using Spectre.Console;
@@ -105,6 +106,7 @@ namespace SentinelFIM.Console.Commands.BaselineCommands
 		}
 		public override ValidationResult Validate(CommandContext context, CreateBaselineSettings settings)
 		{
+			// Validate output path is specified when not in preview mode
 			if (string.IsNullOrWhiteSpace(settings.OutputFile) && !settings.Preview) 
 			{
 				var result = ValidationResult.Error("" +
@@ -112,7 +114,27 @@ namespace SentinelFIM.Console.Commands.BaselineCommands
 				AnsiConsole.MarkupLine("[yellow]Use -h or --help for more options[/]");
 				return result;
 			}
-			else return ValidationResult.Success();
+			// Validate preview mode does not specify an output path
+			if (settings.Preview && !string.IsNullOrWhiteSpace(settings.OutputFile))
+			{
+				return ValidationResult.Error("Cannot specify an output file when using --preview");
+			}
+			//Validate Correct Storage Provider is specified
+			switch(settings.Storage)
+			{
+				case StorageProvider.Local:
+				case StorageProvider.AzureBlob:
+					break;
+				default:
+					return ValidationResult.Error("Invalid storage provider specified");
+			}
+			// Validate azure blob storage requires an output file to be specified
+			if (settings.Storage == StorageProvider.AzureBlob && string.IsNullOrWhiteSpace(settings.OutputFile))
+			{
+				return ValidationResult.Error("Output file must be specified when using Azure Blob Storage");
+			}
+
+			return ValidationResult.Success();
 		}
 		public void CreateBaseline(CreateBaselineSettings settings, CancellationToken cancellationToken)
 		{

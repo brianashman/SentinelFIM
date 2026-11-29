@@ -3,9 +3,9 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 
-namespace SentinelFIM.Core.Baseline
+namespace SentinelFIM.Core.Baseline.Format
 {
-	public interface IBaselineStore : IBaselineReader, IBaselineWriter
+	public interface IBaselineFormat : IBaselineReader, IBaselineWriter
 	{
 	}
 }
