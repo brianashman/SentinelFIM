@@ -17,24 +17,32 @@ namespace SentinelFIM.Infrastructure.Baseline.Creator
 			_fileProvider = fileProvider;
 			_hashProvider = hashProvider;
 		}
-		public IEnumerable<BaselineEntry> CreateDirectoryBaseline(string directoryPath, bool isRecursive, CancellationToken cancellationToken)
+		public IEnumerable<BaselineEntry> CreateBaseline(string path, bool isRecursive, CancellationToken cancellationToken)
 		{
-			_logger.LogInformation("Creating baseline for directory: {Path}, Recursive: {Recursive}", directoryPath, isRecursive);
+			if(File.Exists(path))
+			{
+				_logger.LogInformation("Creating baseline for file: {path}", path);
+				yield return CreateBaselineEntry(path);
+				yield break;
+			}
 
-			DirectoryInfo info = new(directoryPath);
+
+			DirectoryInfo info = new(path);
 			// Validate the directory path
-			if(!info.Exists) throw new DirectoryNotFoundException("Directory not found: " + directoryPath);
+			if(!info.Exists) throw new DirectoryNotFoundException("Directory not found: " + path);
 			IEnumerable<string> files = [];
-			if (isRecursive) files = _fileProvider.EnumeratePaths(directoryPath, EnumerationSearchOption.AllDirectories);
-			else files = _fileProvider.EnumeratePaths(directoryPath, EnumerationSearchOption.RootOnly);
+			if (isRecursive) files = _fileProvider.EnumeratePaths(path, EnumerationSearchOption.AllDirectories);
+			else files = _fileProvider.EnumeratePaths(path, EnumerationSearchOption.RootOnly);
+
+			_logger.LogInformation("Creating baseline for directory: {Path}, Recursive: {Recursive}", path, isRecursive);
 			foreach (var file in files)
 			{
 				cancellationToken.ThrowIfCancellationRequested();
-				yield return CreateFileBaseline(file);
+				yield return CreateBaselineEntry(file);
 			}
 		}
 
-		public BaselineEntry CreateFileBaseline(string path)
+		private BaselineEntry CreateBaselineEntry(string path)
 		{
 			FileInfo info = new(path);
 

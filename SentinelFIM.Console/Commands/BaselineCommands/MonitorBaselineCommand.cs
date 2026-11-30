@@ -1,6 +1,8 @@
 ﻿using Microsoft.Extensions.Logging;
+using SentinelFIM.Application.Monitoring;
 using SentinelFIM.Console.Commands.BaselineCommands.Settings;
 using SentinelFIM.Core.Monitoring.Baseline;
+using SentinelFIM.Core.Monitoring.Models;
 using SentinelFIM.Core.Monitoring.Models.Monitoring;
 using Spectre.Console;
 using Spectre.Console.Cli;
@@ -9,23 +11,23 @@ namespace SentinelFIM.Console.Commands.BaselineCommands
 {
 	public class MonitorBaselineCommand : Command<MonitorBaselineSettings>
 	{
-		private readonly IIntegrityMonitor _baselineFileMonitor;
+		private readonly MonitorBaselineUseCase _monitorBaselineUsecase;
 		private readonly ILogger<MonitorBaselineCommand> _logger;
 
 		// Starts at 9 so the first interval warning is shown immediately.
 		// Afterwards, the warning is only shown every 10 occurrences.
 		private int counter = 9;
-		public MonitorBaselineCommand(IIntegrityMonitor baselineFileMonitor, 
+		public MonitorBaselineCommand(MonitorBaselineUseCase monitorBaselineUsecase, 
 			ILogger<MonitorBaselineCommand> logger)
 		{
-			_baselineFileMonitor = baselineFileMonitor;
+			_monitorBaselineUsecase = monitorBaselineUsecase;
 			_logger = logger;
 		}
 
-		private void CheckOnce(string baselinePath, int interval, bool once)
+		private void CheckOnce(string baselinePath, int interval, bool once, CancellationToken cancellationToken)
 		{
 			_logger.LogInformation("Checking baseline file {BaselinePath} for changes", baselinePath);
-			var results = _baselineFileMonitor.Scan(baselinePath, CancellationToken.None);
+			var results = _monitorBaselineUsecase.CheckBaseline(baselinePath, cancellationToken);
 
 			
 			foreach (var result in results)
@@ -97,7 +99,7 @@ namespace SentinelFIM.Console.Commands.BaselineCommands
 		//Reminder to implement a way to change the monitoring implementation to prevent polling only.
 		private void CheckContinuously(string baselinePath, int? interval, bool once, CancellationToken cancellationToken)
 		{
-			var baselineIterator = _baselineFileMonitor.Monitor(baselinePath, interval, cancellationToken);
+			var baselineIterator = _monitorBaselineUsecase.MonitorBaseline(baselinePath, interval, cancellationToken);
 
 			AnsiConsole.MarkupLine("[purple]Note: Only polling approach is currently implemented[/]");
 
@@ -112,7 +114,7 @@ namespace SentinelFIM.Console.Commands.BaselineCommands
 
 			AnsiConsole.WriteLine();
 
-			_baselineFileMonitor.StatusChanged += OnStatusChanged;
+			_monitorBaselineUsecase.StatusChanged += OnStatusChanged;
 
 			
 			try
@@ -130,7 +132,7 @@ namespace SentinelFIM.Console.Commands.BaselineCommands
 			}
 			finally
 			{
-				_baselineFileMonitor.StatusChanged -= OnStatusChanged;
+				_monitorBaselineUsecase.StatusChanged -= OnStatusChanged;
 			}
 			return;
 		}
@@ -151,7 +153,7 @@ namespace SentinelFIM.Console.Commands.BaselineCommands
 
 		public override int Execute(CommandContext context, MonitorBaselineSettings settings, CancellationToken cancellationToken)
 		{
-			if (settings.Once) CheckOnce(settings.Baseline, settings.Interval, settings.Once);
+			if (settings.Once) CheckOnce(settings.Baseline, settings.Interval, settings.Once, cancellationToken);
 			else CheckContinuously(settings.Baseline, settings.Interval, settings.Once, cancellationToken);
 			return 0;
 		}

@@ -1,6 +1,10 @@
 ﻿using Microsoft.Extensions.Logging;
 using Moq;
+using SentinelFIM.Application.Baseline;
+using SentinelFIM.Core.Baseline.Models;
+using SentinelFIM.Core.Identifiers;
 using SentinelFIM.Infrastructure.Baseline.Creator;
+using SentinelFIM.Infrastructure.Baseline.Storage;
 using SentinelFIM.Infrastructure.Baseline.Store.Json;
 using SentinelFIM.Infrastructure.Files;
 using SentinelFIM.Infrastructure.Hashing;
@@ -15,15 +19,28 @@ namespace SentinelFIM.Tests.Shared
 	public static class BaselineTestUtilities
 	{
 		// Logger Mocks for testing
-		private static readonly Mock<ILogger<JsonBaselineFormatWriter>> _loggerWriterMock = new Mock<ILogger<JsonBaselineFormatWriter>>();
+		private static readonly Mock<ILogger<JsonBaselineSerializer>> _loggerWriterMock = new Mock<ILogger<JsonBaselineSerializer>>();
 		private static readonly Mock<ILogger<BaselineCreator>> _loggerCreatorMock = new Mock<ILogger<BaselineCreator>>();
 		private static readonly Mock<ILogger<FileSystemProvider>> _loggerFSMock = new Mock<ILogger<FileSystemProvider>>();
+		private static readonly Mock<ILogger<LocalBaselineStorageProvider>> _loggerStorageMock = new Mock<ILogger<LocalBaselineStorageProvider>>();
+		private static readonly Mock<ILogger<JsonBaselineDeserializer>> _loggerDeserializerMock = new Mock<ILogger<JsonBaselineDeserializer>>();
+		private static readonly Mock<ILogger<CreateBaselineUseCase>> _loggerUseCaseMock = new Mock<ILogger<CreateBaselineUseCase>>();
 
 		//Composition of dependencies for testing purposes
 		private static readonly SHA256HashProvider _hashProvider = new SHA256HashProvider();
 		private static readonly FileSystemProvider _fileSystemProvider = new FileSystemProvider(_loggerFSMock.Object);
 		private static readonly BaselineCreator _baselineCreator = new BaselineCreator(_loggerCreatorMock.Object, _fileSystemProvider, _hashProvider);
-		private static readonly JsonBaselineFormatWriter _baselineWriter = new JsonBaselineFormatWriter(_loggerWriterMock.Object, _baselineCreator);
+		private static readonly JsonBaselineSerializer _baselineSerializer = new JsonBaselineSerializer(_loggerWriterMock.Object);
+		private static readonly JsonBaselineDeserializer _baselineDeserializer = new JsonBaselineDeserializer(_loggerDeserializerMock.Object);
+		private static readonly LocalBaselineStorageProvider _baselineStorageProvider = new LocalBaselineStorageProvider(_loggerStorageMock.Object);
+
+		// Composition of the CreateBaselineUseCase for testing purposes
+		private static readonly CreateBaselineUseCase _baselineUsecase = new CreateBaselineUseCase(
+			_loggerUseCaseMock.Object,
+			_baselineSerializer,
+			_baselineStorageProvider,
+			_baselineCreator
+		);
 
 		//Methods create baseline using Path.Combine to ensure the path is not set to exe directory
 		//but rather the test fixture copy.
@@ -35,7 +52,7 @@ namespace SentinelFIM.Tests.Shared
 		public static void CreateRootBaselineAtPath(string path, CancellationToken ct)
 		{
 			string outputPath = Path.Combine(path, "currentfolder_baseline.json");
-			_baselineWriter.SaveBaseline(path, outputPath: outputPath, isRecursive: false, ct);
+			_baselineUsecase.Execute(path, outputPath, OutputFormat.Json, isRecursive: false, ct);
 		}
 
 		/// <summary>
@@ -45,7 +62,7 @@ namespace SentinelFIM.Tests.Shared
 		public static void CreateRecursiveBaselineAtPath(string path, CancellationToken ct)
 		{
 			string outputPath = Path.Combine(path, "allfolder_baseline.json");
-			_baselineWriter.SaveBaseline(path, outputPath: outputPath, isRecursive: true, ct);
+			_baselineUsecase.Execute(path, outputPath, OutputFormat.Json, isRecursive: true, ct);
 		}
 
 		/// <summary>
@@ -56,6 +73,14 @@ namespace SentinelFIM.Tests.Shared
 		{
 			CreateRootBaselineAtPath(path, ct);
 			CreateRecursiveBaselineAtPath(path, ct);
+		}
+
+		public static BaselineContext LoadBaselineContext(string baselinePath)
+		{
+			using var stream = _baselineStorageProvider.Load(baselinePath);
+			var baselineDocument = _baselineDeserializer.Deserialize(stream);
+
+			return new BaselineContext(baselinePath, baselineDocument);
 		}
 
 	}

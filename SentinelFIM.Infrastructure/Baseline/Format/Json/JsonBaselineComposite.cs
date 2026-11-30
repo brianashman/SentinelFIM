@@ -1,5 +1,6 @@
 ﻿using SentinelFIM.Core.Baseline;
 using SentinelFIM.Core.Baseline.Format;
+using SentinelFIM.Core.Baseline.Models;
 using SentinelFIM.Core.Baseline.Models.Baseline;
 using SentinelFIM.Core.Identifiers;
 using SentinelFIM.Core.Models;
@@ -12,27 +13,27 @@ namespace SentinelFIM.Infrastructure.Baseline.Store.Json
 	// Composite interface representing a baseline storage provider.
 	// Reader and Writer were separated to reduce unnecessary dependencies
 	// for consumers that only require one capability.
-	public class JsonBaselineFormat : IBaselineFormat
+	public class JsonBaselineComposite : ICompositeBaseline
 	{
 		public string Format => OutputFormat.Json;
 
-		private readonly IBaselineFormatReader _baselineReader;
-		private readonly IBaselineFormatWriter _baselineWriter;
+		private readonly IBaselineDeserializer _baselineReader;
+		private readonly IBaselineSerializer _baselineWriter;
 
-		public JsonBaselineFormat(IBaselineFormatReader baselineReader, IBaselineFormatWriter baselineWriter)
+		public JsonBaselineComposite(IBaselineDeserializer baselineReader, IBaselineSerializer baselineWriter)
 		{
 			_baselineReader = baselineReader;
 			_baselineWriter = baselineWriter;
 		}	
 
-		public BaselineDocument LoadBaseline(string path)
+		public BaselineDocument Deserialize(Stream stream)
 		{
-			return _baselineReader.LoadBaseline(path);
+			return _baselineReader.Deserialize(stream);
 		}
 
-		public CreateBaselineResults SaveBaseline(string path, string outputPath, bool isRecursive, CancellationToken cancellationToken)
+		public Stream Serialize(BaselineDocument baselineDocument)
 		{
-			return _baselineWriter.SaveBaseline(path, outputPath, isRecursive, cancellationToken);
+			return _baselineWriter.Serialize(baselineDocument);
 		}
 	}
 }

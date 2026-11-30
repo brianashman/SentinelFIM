@@ -1,5 +1,6 @@
 ﻿using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Logging;
+using SentinelFIM.Application.Baseline;
 using SentinelFIM.Console.Commands.BaselineCommands.Settings;
 using SentinelFIM.Core.Baseline.Format;
 using SentinelFIM.Core.Baseline.Models.Baseline;
@@ -16,12 +17,12 @@ namespace SentinelFIM.Console.Commands.BaselineCommands
 	//Reminder to implement results display for baseline creation.
 	public class CreateBaselineCommand: Command<CreateBaselineSettings>
 	{
-		private readonly IBaselineFormatWriter _baselineWriter;
+		private readonly CreateBaselineUseCase _baselineCreator;
 		private readonly ILogger<CreateBaselineCommand> _logger;
 		private readonly Core.Files.IFileProvider _fileProvider;
-		public CreateBaselineCommand(IBaselineFormatWriter baselineWriter, ILogger<CreateBaselineCommand> logger, Core.Files.IFileProvider fileProvider)
+		public CreateBaselineCommand(CreateBaselineUseCase baselineCreator, ILogger<CreateBaselineCommand> logger, Core.Files.IFileProvider fileProvider)
 		{
-			_baselineWriter = baselineWriter;
+			_baselineCreator = baselineCreator;
 			_logger = logger;
 			_fileProvider = fileProvider;
 		}
@@ -149,7 +150,7 @@ namespace SentinelFIM.Console.Commands.BaselineCommands
 					.SpinnerStyle(Style.Parse("green"))
 					.Start("Creating Baseline...", ctx =>
 					{
-						results = _baselineWriter.SaveBaseline(settings.Path, settings.OutputFile, settings.IsRecursive, cancellationToken);
+						results = _baselineCreator.Execute(settings.Path, settings.OutputFile, settings.Format, settings.IsRecursive, cancellationToken);
 						//Task.Delay(100).Wait(); // Add a small delay for testing purposes
 						ctx.Status("Done");
 						// Add a small delay for testing purposes

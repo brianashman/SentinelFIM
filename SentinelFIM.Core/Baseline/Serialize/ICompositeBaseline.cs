@@ -5,7 +5,7 @@ using System.Text;
 
 namespace SentinelFIM.Core.Baseline.Format
 {
-	public interface IBaselineFormat : IBaselineFormatReader, IBaselineFormatWriter
+	public interface ICompositeBaseline : IBaselineDeserializer, IBaselineSerializer
 	{
 	}
 }

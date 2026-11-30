@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Text;
 
-namespace SentinelFIM.Core.Baseline.Models.Baseline
+namespace SentinelFIM.Core.Baseline.Models
 {
 	public record BaselineDocument (BaselineMetadata Metadata, IReadOnlyCollection<BaselineEntry> Results);
 }

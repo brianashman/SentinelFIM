@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.Logging;
 using Moq;
 using SentinelFIM.Core.Baseline;
+using SentinelFIM.Core.Baseline.Models;
 using SentinelFIM.Core.Hashing;
 using SentinelFIM.Core.Monitoring.Baseline;
 using SentinelFIM.Infrastructure.Baseline.Store.Json;
@@ -15,9 +16,7 @@ namespace SentinelFIM.Tests
 	public class PollingBaselineFileMonitorScanTests
 	{
 		private readonly Mock<ILogger<PollingBaselineFileMonitor>> _monitorLoggerMock;
-		private readonly Mock<ILogger<JsonBaselineFormatReader>> _readerLoggerMock;
 
-		private readonly IBaselineFormatReader _baselineReader;
 		private readonly IHashProvider _hashProvider;
 		private readonly TimeSpan _timeout = TimeSpan.FromSeconds(10);
 
@@ -27,10 +26,9 @@ namespace SentinelFIM.Tests
 		public PollingBaselineFileMonitorScanTests()
 		{
 			_monitorLoggerMock = new Mock<ILogger<PollingBaselineFileMonitor>>();
-			_readerLoggerMock = new Mock<ILogger<JsonBaselineFormatReader>>();
 			_hashProvider = new SHA256HashProvider();
-			_baselineReader = new JsonBaselineFormatReader(_readerLoggerMock.Object);
-			_baselineFileMonitor = new PollingBaselineFileMonitor(_monitorLoggerMock.Object, _hashProvider, _baselineReader);
+
+			_baselineFileMonitor = new PollingBaselineFileMonitor(_monitorLoggerMock.Object, _hashProvider);
 		}
 
 		private void DisposeTestEnvironment(string directory) => FileSystemTestUtilities.DeleteTestDirectoryRecursive(directory);
@@ -52,8 +50,10 @@ namespace SentinelFIM.Tests
 				var filesChanged = environment.modifiedFiles;
 				var baselineFilePath = MonitoringTestUtilities.GetCurrentDirectoryBaselinePath(testDirectoryPath);
 
+				var baselineContext = BaselineTestUtilities.LoadBaselineContext(baselineFilePath);
+
 				var expectedResults = filesChanged.Select(file => Path.GetFileName(file)).ToHashSet();
-				var scanResults = _baselineFileMonitor.Scan(baselineFilePath, cts.Token)
+				var scanResults = _baselineFileMonitor.Scan(baselineContext, cts.Token)
 					.Select(r => Path.GetFileName(r.Path))
 					.ToHashSet();
 				//Assert that the scan results contain the expected modified files
@@ -79,8 +79,10 @@ namespace SentinelFIM.Tests
 				var filesChanged = environment.modifiedFiles;
 				var baselineFilePath = MonitoringTestUtilities.GetRecursiveDirectoryBaselinePath(testDirectoryPath);
 
+				var baselineContext = BaselineTestUtilities.LoadBaselineContext(baselineFilePath);
+
 				var expectedResults = filesChanged.Select(file => Path.GetFileName(file)).ToHashSet();
-				var scanResults = _baselineFileMonitor.Scan(baselineFilePath, cts.Token)
+				var scanResults = _baselineFileMonitor.Scan(baselineContext, cts.Token)
 					.Select(r => Path.GetFileName(r.Path))
 					.ToHashSet();
 
@@ -107,11 +109,11 @@ namespace SentinelFIM.Tests
 				var filesChanged = environment.modifiedFiles;
 
 				var baselineFilePath = MonitoringTestUtilities.GetCurrentDirectoryBaselinePath(testDirectoryPath);
-				
+				var baselineContext = BaselineTestUtilities.LoadBaselineContext(baselineFilePath);
 
 
 				var expectedResults = filesChanged.Select(file => Path.GetFileName(file)).ToHashSet();
-				var scanResults = _baselineFileMonitor.Scan(baselineFilePath, cts.Token)
+				var scanResults = _baselineFileMonitor.Scan(baselineContext, cts.Token)
 					.Select(r => Path.GetFileName(r.Path))
 					.ToHashSet();
 				//Assert that the scan results contain the expected deleted files
@@ -136,9 +138,10 @@ namespace SentinelFIM.Tests
 				var filesChanged = environment.modifiedFiles;
 
 				var baselineFilePath = MonitoringTestUtilities.GetRecursiveDirectoryBaselinePath(testDirectoryPath);
+				var baselineContext = BaselineTestUtilities.LoadBaselineContext(baselineFilePath);
 
 				var expectedResults = filesChanged.Select(file => Path.GetFileName(file)).ToHashSet();
-				var scanResults = _baselineFileMonitor.Scan(baselineFilePath, cts.Token)
+				var scanResults = _baselineFileMonitor.Scan(baselineContext, cts.Token)
 					.Select(r => Path.GetFileName(r.Path))
 					.ToHashSet();
 				//Assert that the scan results contain the expected deleted files
@@ -149,82 +152,20 @@ namespace SentinelFIM.Tests
 				DisposeTestEnvironment(testDirectoryPath);
 			}
 		}
-
-		[Fact]
-		public void Scan_ThrowsException_WhenBaselineFileDoesNotExist()
-		{
-			using var cts = new CancellationTokenSource(_timeout);
-			var testDirectoryPath = String.Empty;
-			try
-			{
-				testDirectoryPath = FileSystemTestUtilities.CreateRandomTestDirectory();
-				var nonExistentBaselineFilePath = Path.Combine(testDirectoryPath, "nonexistent_baseline.yml");
-
-				//Force evaluation of the IEnumerable to trigger the exception using ToList()
-				Assert.Throws<FileNotFoundException>(() => _baselineFileMonitor.Scan(nonExistentBaselineFilePath, cts.Token).ToList()); 
-			}
-			finally
-			{
-				FileSystemTestUtilities.DeleteTestDirectoryRecursive(testDirectoryPath);
-			}
-		}
-
-		[Fact]
-		public void Scan_ThrowsException_WhenBaselineFileIsInvalid()
-		{
-			using var cts = new CancellationTokenSource(_timeout);
-			var testDirectoryPath = String.Empty;
-			try
-			{
-				testDirectoryPath = FileSystemTestUtilities.CreateRandomTestDirectory();
-				var invalidBaselineFilePath = Path.Combine(testDirectoryPath, "invalid_baseline.txt");
-				File.WriteAllText(invalidBaselineFilePath, "This is not a valid baseline file.");
-				//Force evaluation of the IEnumerable to trigger the exception using ToList()
-				Assert.Throws<JsonException>(() => _baselineFileMonitor.Scan(invalidBaselineFilePath, cts.Token).ToList());
-			}
-			finally
-			{
-				FileSystemTestUtilities.DeleteTestDirectoryRecursive(testDirectoryPath);
-			}
-		}
-		[Fact]
-		public void Scan_ThrowsException_WhenBaselineFileIsEmpty()
-		{
-			using var cts = new CancellationTokenSource(_timeout);
-			var testDirectoryPath = String.Empty;
-			try
-			{
-				testDirectoryPath = FileSystemTestUtilities.CreateRandomTestDirectory();
-				var emptyBaselineFilePath = Path.Combine(testDirectoryPath, "empty_baseline.txt");
-				File.WriteAllText(emptyBaselineFilePath, string.Empty);
-
-				//Force evaluation of the IEnumerable to trigger the exception using ToList()
-				Assert.Throws<JsonException>(() => _baselineFileMonitor.Scan(emptyBaselineFilePath, cts.Token).ToList());
-			}
-			finally
-			{
-				FileSystemTestUtilities.DeleteTestDirectoryRecursive(testDirectoryPath);
-			}
-		}
 		[Fact]
 		public void Scan_ThrowsException_WhenCancellationIsRequested()
 		{
 			using var cts = new CancellationTokenSource();
+
+			BaselineContext baselineContext = new BaselineContext
+			(
+				Path: "test-baseline.yml",
+				BaselineDocument: new BaselineDocument(new BaselineMetadata("", DateTime.Now, false), new List<BaselineEntry>())
+			);
+
+			cts.Cancel(); 
+			Assert.Throws<OperationCanceledException>(() => _baselineFileMonitor.Scan(baselineContext, cts.Token).ToList());
 			var testDirectoryPath = String.Empty;
-			try
-			{
-				testDirectoryPath = FileSystemTestUtilities.CreateRandomTestDirectory();
-				var baselineFilePath = Path.Combine(testDirectoryPath, "baseline.json");
-				File.WriteAllText(baselineFilePath, "{}"); // Create a dummy baseline file
-				//Cancel the token before calling Scan
-				cts.Cancel(); 
-				// Force evaluation of the IEnumerable to trigger the exception using ToList()
-				Assert.Throws<OperationCanceledException>(() => _baselineFileMonitor.Scan(baselineFilePath, cts.Token).ToList());
-			}
-			finally
-			{
-				FileSystemTestUtilities.DeleteTestDirectoryRecursive(testDirectoryPath);
-			}
 		}
 	}
 }

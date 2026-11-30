@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Text;
 
-namespace SentinelFIM.Core.Monitoring.Models.Monitoring
+namespace SentinelFIM.Core.Monitoring.Models
 {
 	public enum MonitoringStatusType
 	{

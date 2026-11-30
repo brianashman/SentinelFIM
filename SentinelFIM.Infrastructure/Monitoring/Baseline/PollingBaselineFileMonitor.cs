@@ -1,8 +1,11 @@
 ﻿using Microsoft.Extensions.Logging;
 using SentinelFIM.Core.Baseline;
+using SentinelFIM.Core.Baseline.Models;
+using SentinelFIM.Core.Baseline.Storage;
 using SentinelFIM.Core.Files;
 using SentinelFIM.Core.Hashing;
 using SentinelFIM.Core.Monitoring.Baseline;
+using SentinelFIM.Core.Monitoring.Models;
 using SentinelFIM.Core.Monitoring.Models.Monitoring;
 using System.Diagnostics;
 
@@ -33,23 +36,21 @@ namespace SentinelFIM.Infrastructure.Monitoring.Baseline
 		private readonly ILogger<PollingBaselineFileMonitor> _logger;
 		private readonly Dictionary<string, BaselineEntry> _inMemoryBaseline;
 		private readonly IHashProvider _hashProvider;
-		private readonly IBaselineFormatReader _baselineReader;
-		private string? baselinePath = null;
+		private BaselineContext? _cachedContext;
 		public event EventHandler<MonitoringStatus>? StatusChanged;
 
-		public PollingBaselineFileMonitor(ILogger<PollingBaselineFileMonitor> logger, IHashProvider hashProvider, IBaselineFormatReader baselineReader)
+		public PollingBaselineFileMonitor(ILogger<PollingBaselineFileMonitor> logger, IHashProvider hashProvider)
 		{
 			_logger = logger;
 			_hashProvider = hashProvider;
-			_baselineReader = baselineReader;
 			_inMemoryBaseline = new Dictionary<string, BaselineEntry>();
 		}
-		private void LoadBaseline(string path)
+		private void LoadBaselineIntoMemory(BaselineContext context)
 		{
-			_logger.LogInformation("Loading baseline from file: {Path}", path);
+			_logger.LogInformation("Loading baseline from file: {Path}", context.Path);
 			_inMemoryBaseline.Clear();
-			var results = _baselineReader.LoadBaseline(path);
-			foreach (var item in results.Results)
+
+			foreach (var item in context.BaselineDocument.Results)
 			{
 				_inMemoryBaseline.Add(item.Path, item);
 			}
@@ -61,10 +62,7 @@ namespace SentinelFIM.Infrastructure.Monitoring.Baseline
 				_logger.LogWarning("No baseline loaded. Please load a baseline before checking against it.");
 				throw new InvalidOperationException("No baseline loaded. Please load a baseline before checking against it.");
 			}
-			foreach (var item in _inMemoryBaseline)
-			{
-				yield return item.Key;
-			}
+			return _inMemoryBaseline.Keys;
 		}
 		//No need to check if file exists in baseline, because the paths are loaded from the baseline.
 		private IEnumerable<MonitoringAlert> Compare(string path)
@@ -144,18 +142,18 @@ namespace SentinelFIM.Infrastructure.Monitoring.Baseline
 				);
 			}
 		}
-		public IEnumerable<MonitoringAlert> Scan(string path, CancellationToken cancellationToken)
+		public IEnumerable<MonitoringAlert> Scan(BaselineContext context, CancellationToken cancellationToken)
 		{
 			cancellationToken.ThrowIfCancellationRequested();
 			//Load the Baseline if it has not been loaded yet.
-			if (baselinePath != path)
+			if (_cachedContext != context)
 			{
-				baselinePath = path;
-				LoadBaseline(path);
+				LoadBaselineIntoMemory(context);
+				_cachedContext = context;
 			}
 
 			var paths = GetPaths();
-			_logger.LogInformation("Scanning files against baseline from file: {Path}", path);
+			_logger.LogInformation("Scanning files against baseline from file: {Path}", context.Path);
 			//No logs for individual files to prevent flooding the log with entries.
 			foreach (var item in paths)
 			{
@@ -166,23 +164,23 @@ namespace SentinelFIM.Infrastructure.Monitoring.Baseline
 				}
 			}
 		}
-		public IEnumerable<MonitoringAlert> Monitor(string path, int? intervalSeconds, CancellationToken cancellationToken)
+		public IEnumerable<MonitoringAlert> Monitor(BaselineContext baselineContext, int? intervalSeconds, CancellationToken cancellationToken)
 		{
 			var monitoringTimer = Stopwatch.StartNew();
 			try
 			{
 				StatusChanged?.Invoke(this, new MonitoringStatus(
 					MonitoringStatusType.Started,
-					$"Continuous monitoring in progress for baseline file: {path}",
+					$"Continuous monitoring in progress for baseline file: {baselineContext.Path}",
 					DateTime.UtcNow
 				));
-				_logger.LogInformation("Continuous monitoring started for baseline file: {Path}", path);
+				_logger.LogInformation("Continuous monitoring started for baseline file: {Path}", baselineContext.Path);
 
 				cancellationToken.ThrowIfCancellationRequested();
 				while (!cancellationToken.IsCancellationRequested)
 				{
 					var intervalTimer = Stopwatch.StartNew();
-					var alerts = Scan(path, cancellationToken);
+					var alerts = Scan(baselineContext, cancellationToken);
 
 					foreach (var alert in alerts)
 					{
@@ -213,7 +211,7 @@ namespace SentinelFIM.Infrastructure.Monitoring.Baseline
 					MonitoringStatusType.Stopped,
 					$"Continuous monitoring stopped - Cancellation requested.\nTotal time: {monitoringTimer.Elapsed.TotalSeconds} seconds",
 					DateTime.UtcNow));
-				_logger.LogInformation("Continuous monitoring stopped for baseline file: {Path}", path);
+				_logger.LogInformation("Continuous monitoring stopped for baseline file: {Path}", baselineContext.Path);
 			}
 		}
 	}

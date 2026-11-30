@@ -40,14 +40,10 @@ namespace SentinelFIM.Console.Commands.BaselineCommands.Settings
 		[DefaultValue(false)]
 		public bool IsRecursive { get; init; }
 
-		/// <summary>
-		/// Reminder to add factory logic
-		/// Removed because no factory to pass this value into
-		/// </summary>
-		//[CommandOption("-t|--type <outputType>")]
-		//[Description("The output format")]
-		//[DefaultValue(OutputFormat.Json)]
-		//public string OutputType { get; init; }
+		[CommandOption("-f|--format <outputFormat>")]
+		[Description("The output format the baseline will be saved as")]
+		[DefaultValue(OutputFormat.Json)]
+		public required string Format { get; init; }
 
 		[CommandOption("-s|--storage <storageLocation>")]
 		[Description("The storage location for the baseline")]

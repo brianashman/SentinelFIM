@@ -1,18 +1,20 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using SentinelFIM.Application.Baseline;
+using SentinelFIM.Application.Monitoring;
 using SentinelFIM.Console.Commands.BaselineCommands;
 using SentinelFIM.Core.Baseline;
 using SentinelFIM.Core.Baseline.Format;
+using SentinelFIM.Core.Baseline.Storage;
 using SentinelFIM.Core.Hashing;
-using SentinelFIM.Core.Models;
 using SentinelFIM.Core.Monitoring.Baseline;
 using SentinelFIM.Infrastructure.Baseline.Creator;
+using SentinelFIM.Infrastructure.Baseline.Storage;
 using SentinelFIM.Infrastructure.Baseline.Store.Json;
 using SentinelFIM.Infrastructure.Hashing;
 using SentinelFIM.Infrastructure.Monitoring.Baseline;
 using Spectre.Console.Cli;
-using System.Linq.Expressions;
 
 
 var builder = Host.CreateApplicationBuilder(args);
@@ -23,11 +25,15 @@ builder.Logging.ClearProviders();
 #region Services
 //Infrastructure & Core Services
 builder.Services.AddSingleton<IHashProvider, SHA256HashProvider>();
-builder.Services.AddSingleton<IBaselineFormatReader, JsonBaselineFormatReader>();
-builder.Services.AddSingleton<IBaselineFormatWriter, JsonBaselineFormatWriter>();
-builder.Services.AddSingleton<IBaselineFormat, JsonBaselineFormat>();
+builder.Services.AddSingleton<IBaselineDeserializer, JsonBaselineDeserializer>();
+builder.Services.AddSingleton<IBaselineSerializer, JsonBaselineSerializer>();
+builder.Services.AddSingleton<ICompositeBaseline, JsonBaselineComposite>();
 builder.Services.AddSingleton<BaselineCreator>();
-builder.Services.AddSingleton<IIntegrityMonitor, PollingBaselineFileMonitor>();
+builder.Services.AddSingleton<IBaselineStorageProvider, LocalBaselineStorageProvider>();
+builder.Services.AddTransient<IIntegrityMonitor, PollingBaselineFileMonitor>();
+
+builder.Services.AddTransient<CreateBaselineUseCase>();
+builder.Services.AddTransient<MonitorBaselineUseCase>();
 //File provider name conflicts with an existing IFileProvider and FileSystemProvider
 //Used the full namespace for the interface as a compensating control
 builder.Services.AddSingleton<SentinelFIM.Core.Files.IFileProvider, SentinelFIM.Infrastructure.Files.FileSystemProvider>();

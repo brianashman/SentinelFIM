@@ -2,7 +2,7 @@
 using Moq;
 using SentinelFIM.Core.Baseline;
 using SentinelFIM.Core.Hashing;
-using SentinelFIM.Core.Monitoring.Models.Monitoring;
+using SentinelFIM.Core.Monitoring.Models;
 using SentinelFIM.Infrastructure.Baseline.Store.Json;
 using SentinelFIM.Infrastructure.Hashing;
 using SentinelFIM.Infrastructure.Monitoring.Baseline;
@@ -17,10 +17,9 @@ namespace SentinelFIM.Tests
 	public class PollingBaselineFileMonitorContinuousTests
 	{
 		private readonly Mock<ILogger<PollingBaselineFileMonitor>> _pollingLoggerMock;
-		private readonly Mock<ILogger<JsonBaselineFormatReader>> _readerLoggerMock;
+		private readonly Mock<ILogger<JsonBaselineDeserializer>> _readerLoggerMock;
 
 		private readonly IHashProvider _hashProvider;
-		private readonly IBaselineFormatReader _baselineReader;
 		private readonly TimeSpan _timeout = TimeSpan.FromSeconds(10);
 
 		private const int _intervalSeconds = 2; // Interval for polling in seconds
@@ -30,11 +29,10 @@ namespace SentinelFIM.Tests
 		public PollingBaselineFileMonitorContinuousTests()
 		{
 			_pollingLoggerMock = new Mock<ILogger<PollingBaselineFileMonitor>>();
-			_readerLoggerMock = new Mock<ILogger<JsonBaselineFormatReader>>();
+			_readerLoggerMock = new Mock<ILogger<JsonBaselineDeserializer>>();
 
 			_hashProvider = new SHA256HashProvider();
-			_baselineReader = new JsonBaselineFormatReader(_readerLoggerMock.Object);
-			_baselineFileMonitor = new PollingBaselineFileMonitor(_pollingLoggerMock.Object, _hashProvider, _baselineReader);
+			_baselineFileMonitor = new PollingBaselineFileMonitor(_pollingLoggerMock.Object, _hashProvider);
 		}
 
 		//Private methods for PollingBaselineFileMonitor constitute the internal class implementation and will not be tested.
@@ -57,6 +55,7 @@ namespace SentinelFIM.Tests
 				testDirectoryPath = environment;
 
 				var baselineFilePath = MonitoringTestUtilities.GetCurrentDirectoryBaselinePath(testDirectoryPath);
+				var baselineContext = BaselineTestUtilities.LoadBaselineContext(baselineFilePath);
 				bool monitorStarted = false;
 
 				// Wait until event fires before modifying files to ensure the monitor is actively monitoring
@@ -66,7 +65,7 @@ namespace SentinelFIM.Tests
 				};
 				var monitorTask = Task.Run(() =>
 				{
-					return _baselineFileMonitor.Monitor(baselineFilePath, _intervalSeconds, cts.Token)
+					return _baselineFileMonitor.Monitor(baselineContext, _intervalSeconds, cts.Token)
 						.Select(r => Path.GetFileName(r.Path)).Distinct()
 						.Take(_modificationCount)
 						.ToHashSet();
@@ -104,6 +103,7 @@ namespace SentinelFIM.Tests
 					BaselineCreationOption.RecursiveOnly, cts.Token);
 				testDirectoryPath = environment;
 				var baselineFilePath = MonitoringTestUtilities.GetRecursiveDirectoryBaselinePath(testDirectoryPath);
+				var baselineContext = BaselineTestUtilities.LoadBaselineContext(baselineFilePath);
 				bool monitorStarted = false;
 				// Wait until event fires before modifying files to ensure the monitor is actively monitoring
 				_baselineFileMonitor.StatusChanged += (_, status) =>
@@ -112,7 +112,7 @@ namespace SentinelFIM.Tests
 				};
 				var monitorTask = Task.Run(() =>
 				{
-					return _baselineFileMonitor.Monitor(baselineFilePath, _intervalSeconds, cts.Token)
+					return _baselineFileMonitor.Monitor(baselineContext, _intervalSeconds, cts.Token)
 						.Select(r => Path.GetFileName(r.Path)).Distinct()
 						.Take(_modificationCount)
 						.ToHashSet();
@@ -144,15 +144,16 @@ namespace SentinelFIM.Tests
 					BaselineCreationOption.RootOnly, cts.Token);
 				testDirectoryPath = environment;
 				var baselineFilePath = MonitoringTestUtilities.GetCurrentDirectoryBaselinePath(testDirectoryPath);
-				bool monitorStarted = false;
+				var baselineContext = BaselineTestUtilities.LoadBaselineContext(baselineFilePath);
 
+				bool monitorStarted = false;
 				_baselineFileMonitor.StatusChanged += (_, status) =>
 				{
 					if (status.Status == MonitoringStatusType.Started) monitorStarted = true;
 				};
 				var monitorTask = Task.Run(() =>
 				{
-					return _baselineFileMonitor.Monitor(baselineFilePath, _intervalSeconds, cts.Token)
+					return _baselineFileMonitor.Monitor(baselineContext, _intervalSeconds, cts.Token)
 						.Select(r => Path.GetFileName(r.Path)).Distinct()
 						.Take(_modificationCount)
 						.ToHashSet();
@@ -182,6 +183,8 @@ namespace SentinelFIM.Tests
 					BaselineCreationOption.RecursiveOnly, cts.Token);
 				testDirectoryPath = environment;
 				var baselineFilePath = MonitoringTestUtilities.GetRecursiveDirectoryBaselinePath(testDirectoryPath);
+				var baselineContext = BaselineTestUtilities.LoadBaselineContext(baselineFilePath);
+
 				bool monitorStarted = false;
 				_baselineFileMonitor.StatusChanged += (_, status) =>
 				{
@@ -189,7 +192,7 @@ namespace SentinelFIM.Tests
 				};
 				var monitorTask = Task.Run(() =>
 				{
-					return _baselineFileMonitor.Monitor(baselineFilePath, _intervalSeconds, cts.Token)
+					return _baselineFileMonitor.Monitor(baselineContext, _intervalSeconds, cts.Token)
 						.Select(r => Path.GetFileName(r.Path)).Distinct()
 						.Take(_modificationCount)
 						.ToHashSet();
@@ -220,6 +223,8 @@ namespace SentinelFIM.Tests
 					BaselineCreationOption.RootOnly, cts.Token);
 				testDirectoryPath = environment;
 				var baselineFilePath = MonitoringTestUtilities.GetCurrentDirectoryBaselinePath(testDirectoryPath);
+				var baselineContext = BaselineTestUtilities.LoadBaselineContext(baselineFilePath);
+
 				bool monitorStarted = false;
 				_baselineFileMonitor.StatusChanged += (_, status) =>
 				{
@@ -229,7 +234,7 @@ namespace SentinelFIM.Tests
 				// Cancel the token after starting the monitor
 				var monitorTask = Task.Run(() =>
 				{
-					return _baselineFileMonitor.Monitor(baselineFilePath, _intervalSeconds, cts.Token)
+					return _baselineFileMonitor.Monitor(baselineContext, _intervalSeconds, cts.Token)
 						.Select(r => Path.GetFileName(r.Path)).Distinct()
 						.Take(_modificationCount)
 						.ToHashSet();
@@ -268,9 +273,10 @@ namespace SentinelFIM.Tests
 				var baselineFilePath = MonitoringTestUtilities.GetCurrentDirectoryBaselinePath(testDirectoryPath);
 				// Cancel the token before starting the monitor
 				cts.Cancel();
+				var baselineContext = BaselineTestUtilities.LoadBaselineContext(baselineFilePath);
 				Assert.Throws<OperationCanceledException>(() =>
 				{
-					_baselineFileMonitor.Monitor(baselineFilePath, _intervalSeconds, cts.Token)
+					_baselineFileMonitor.Monitor(baselineContext, _intervalSeconds, cts.Token)
 						.Select(r => Path.GetFileName(r.Path)).Distinct()
 						.Take(_modificationCount)
 						.ToHashSet();

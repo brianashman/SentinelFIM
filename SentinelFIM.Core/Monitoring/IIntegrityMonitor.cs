@@ -1,4 +1,5 @@
-﻿using SentinelFIM.Core.Monitoring.Models.Monitoring;
+﻿using SentinelFIM.Core.Baseline.Models;
+using SentinelFIM.Core.Monitoring.Models.Monitoring;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -12,9 +13,9 @@ namespace SentinelFIM.Core.Monitoring.Baseline
 	public interface IIntegrityMonitor
 	{
 		event EventHandler<MonitoringStatus> StatusChanged;
-		IEnumerable<MonitoringAlert> Scan(string path, CancellationToken cancellationToken); //Single Check
+		IEnumerable<MonitoringAlert> Scan(BaselineContext baselineContext, CancellationToken cancellationToken); //Single Check
 		//intervalSeconds is used by polling-based monitors and ignored by
 		//implementations that do not require a polling interval.
-		IEnumerable<MonitoringAlert> Monitor(string path, int? intervalSeconds, CancellationToken cancellationToken); // Continuous Check
+		IEnumerable<MonitoringAlert> Monitor(BaselineContext baselineContext, int? intervalSeconds, CancellationToken cancellationToken); // Continuous Check
 	}
 }

@@ -17,6 +17,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\SentinelFIM.Application\SentinelFIM.Application.csproj" />
     <ProjectReference Include="..\SentinelFIM.Core\SentinelFIM.Core.csproj" />
     <ProjectReference Include="..\SentinelFIM.Infrastructure\SentinelFIM.Infrastructure.csproj" />
   </ItemGroup>

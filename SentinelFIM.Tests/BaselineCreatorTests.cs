@@ -15,6 +15,8 @@ namespace SentinelFIM.Tests
 		private readonly Mock<IHashProvider> _hashProviderMock;
 		private readonly Mock<ILogger<BaselineCreator>> _loggerMock;
 
+		private readonly TimeSpan _timeout = TimeSpan.FromSeconds(10);
+
 		private readonly HashSet<string> _testPaths;
 		private readonly string _testDirectoryPath;
 		private readonly string _testHashAlgorithm = "SHA256"; // Default hash algorithm for testing
@@ -44,11 +46,13 @@ namespace SentinelFIM.Tests
 
 
 		[Fact]
-		public void CreateFileBaseline_ReturnsExpectedScanResult()
+		public void CreateBaseline_FilePath_ReturnsExpectedScanResult()
 		{
+			using var cts = new CancellationTokenSource(_timeout);
+
 			var fileName = "file1.txt";
 			var targetPath = Path.Combine(_testDirectoryPath, fileName);
-			BaselineEntry result = _baselineCreator.CreateFileBaseline(targetPath);
+			BaselineEntry result = _baselineCreator.CreateBaseline(targetPath, isRecursive: false, cts.Token).First();
 
 			Assert.Equal(_testHashValue, result.Hash);
 			Assert.Equal(_testHashAlgorithm, result.Algorithm);
@@ -61,9 +65,11 @@ namespace SentinelFIM.Tests
 		//Create Directory Baseline is Separated into two cases, one for RootOnly and another for AllDirectories to ensure both search options are tested.
 		//No need for parameterized tests here, there are only two cases.
 		[Fact]
-		public void CreateDirectoryBaseline_RootOnly_ReturnsExpectedScanResults()
+		public void CreateBaseline_Directory_RootOnly_ReturnsExpectedScanResults()
 		{
-			var results = _baselineCreator.CreateDirectoryBaseline(_testDirectoryPath, false, CancellationToken.None).ToList();
+			using var cts = new CancellationTokenSource(_timeout);
+
+			var results = _baselineCreator.CreateBaseline(_testDirectoryPath, false, cts.Token).ToList();
 			Assert.Equal(_testPaths.Count, results.Count);
 			foreach (var result in results)
 			{
@@ -76,8 +82,9 @@ namespace SentinelFIM.Tests
 			}
 		}
 		[Fact]
-		public void CreateDirectoryBaseline_AllDirectories_ReturnsExpectedScanResults()
+		public void CreateBaseline_Directory_Recursive_ReturnsExpectedScanResults()
 		{
+			using var cts = new CancellationTokenSource(_timeout);
 
 			var subDirectoryName = "subdir";
 			var subDirectoryPath = FileSystemTestUtilities.CreateSubDirectory(_testDirectoryPath, subDirectoryName);
@@ -85,7 +92,7 @@ namespace SentinelFIM.Tests
 
 			_testPaths.UnionWith(FileSystemTestUtilities.CreateExpectedPaths(subDirectoryPath, "test1.txt", "test2.txt", "test3.txt"));
 
-			var results = _baselineCreator.CreateDirectoryBaseline(_testDirectoryPath, true, CancellationToken.None).ToList();
+			var results = _baselineCreator.CreateBaseline(_testDirectoryPath, true, cts.Token).ToList();
 
 			Assert.Equal(_testPaths.Count, results.Count);
 			foreach (var result in results)
