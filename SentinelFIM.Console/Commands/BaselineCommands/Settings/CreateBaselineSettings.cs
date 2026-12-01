@@ -45,10 +45,17 @@ namespace SentinelFIM.Console.Commands.BaselineCommands.Settings
 		[DefaultValue(OutputFormat.Json)]
 		public required string Format { get; init; }
 
-		[CommandOption("-s|--storage <storageLocation>")]
-		[Description("The storage location for the baseline")]
+		[CommandOption("-s|--storage <storageProvider>")]
+		[Description("The storage provider for the baseline")]
 		[DefaultValue(StorageProvider.Local)]
 		public required string Storage { get; init; }
 
+		[CommandOption("--storage-account <storageAccount>")]
+		[Description("The azure storage account for baseline")]
+		public string? StorageAccount { get; init; }
+
+		[CommandOption("--container <container>")]
+		[Description("The azure storage container name for the baseline")]
+		public string? Container { get; init; }
 	}
 }

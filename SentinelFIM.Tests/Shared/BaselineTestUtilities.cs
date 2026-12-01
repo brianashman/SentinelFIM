@@ -2,6 +2,7 @@
 using Moq;
 using SentinelFIM.Application.Baseline;
 using SentinelFIM.Core.Baseline.Models;
+using SentinelFIM.Core.Baseline.Storage;
 using SentinelFIM.Core.Identifiers;
 using SentinelFIM.Infrastructure.Baseline.Creator;
 using SentinelFIM.Infrastructure.Baseline.Storage;
@@ -32,13 +33,18 @@ namespace SentinelFIM.Tests.Shared
 		private static readonly BaselineCreator _baselineCreator = new BaselineCreator(_loggerCreatorMock.Object, _fileSystemProvider, _hashProvider);
 		private static readonly JsonBaselineSerializer _baselineSerializer = new JsonBaselineSerializer(_loggerWriterMock.Object);
 		private static readonly JsonBaselineDeserializer _baselineDeserializer = new JsonBaselineDeserializer(_loggerDeserializerMock.Object);
-		private static readonly LocalBaselineStorageProvider _baselineStorageProvider = new LocalBaselineStorageProvider(_loggerStorageMock.Object);
+		private static readonly BaselineStorageProviderFactory _baselineStorageProviderFactory = new BaselineStorageProviderFactory(
+			new List<IBaselineStorageProvider>
+			{
+				new LocalBaselineStorageProvider(_loggerStorageMock.Object),
+			}
+			);
 
 		// Composition of the CreateBaselineUseCase for testing purposes
 		private static readonly CreateBaselineUseCase _baselineUsecase = new CreateBaselineUseCase(
 			_loggerUseCaseMock.Object,
 			_baselineSerializer,
-			_baselineStorageProvider,
+			_baselineStorageProviderFactory,
 			_baselineCreator
 		);
 
@@ -52,7 +58,15 @@ namespace SentinelFIM.Tests.Shared
 		public static void CreateRootBaselineAtPath(string path, CancellationToken ct)
 		{
 			string outputPath = Path.Combine(path, "currentfolder_baseline.json");
-			_baselineUsecase.Execute(path, outputPath, OutputFormat.Json, isRecursive: false, ct);
+			var options = new CreateBaselineOptions(
+				DirectoryPath: path,
+				OutputPath: outputPath,
+				Format: OutputFormat.Json,
+				IsRecursive: false,
+				StorageProvider: StorageProvider.Local,
+				StorageOptions: null
+			);
+			_baselineUsecase.Execute(options, ct);
 		}
 
 		/// <summary>
@@ -62,7 +76,15 @@ namespace SentinelFIM.Tests.Shared
 		public static void CreateRecursiveBaselineAtPath(string path, CancellationToken ct)
 		{
 			string outputPath = Path.Combine(path, "allfolder_baseline.json");
-			_baselineUsecase.Execute(path, outputPath, OutputFormat.Json, isRecursive: true, ct);
+			var options = new CreateBaselineOptions(
+				DirectoryPath: path,
+				OutputPath: outputPath,
+				Format: OutputFormat.Json,
+				IsRecursive: true,
+				StorageProvider: StorageProvider.Local,
+				StorageOptions: null
+			);
+			_baselineUsecase.Execute(options, ct);
 		}
 
 		/// <summary>
@@ -77,7 +99,7 @@ namespace SentinelFIM.Tests.Shared
 
 		public static BaselineContext LoadBaselineContext(string baselinePath)
 		{
-			using var stream = _baselineStorageProvider.Load(baselinePath);
+			using var stream = _baselineStorageProviderFactory.Create(StorageProvider.Local).Load(baselinePath);
 			var baselineDocument = _baselineDeserializer.Deserialize(stream);
 
 			return new BaselineContext(baselinePath, baselineDocument);

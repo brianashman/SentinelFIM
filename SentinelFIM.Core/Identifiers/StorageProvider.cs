@@ -7,6 +7,6 @@ namespace SentinelFIM.Core.Identifiers
 	public static class StorageProvider
 	{
 		public const string Local = "local";
-		public const string AzureBlob = "azureblob";
+		public const string Azure = "azure";
 	}
 }

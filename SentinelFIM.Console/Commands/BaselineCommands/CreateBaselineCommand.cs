@@ -4,6 +4,7 @@ using SentinelFIM.Application.Baseline;
 using SentinelFIM.Console.Commands.BaselineCommands.Settings;
 using SentinelFIM.Core.Baseline.Format;
 using SentinelFIM.Core.Baseline.Models.Baseline;
+using SentinelFIM.Core.Baseline.Storage;
 using SentinelFIM.Core.Identifiers;
 using SentinelFIM.Core.Models;
 using Spectre.Console;
@@ -139,15 +140,23 @@ namespace SentinelFIM.Console.Commands.BaselineCommands
 				switch(settings.Storage)
 				{
 					case StorageProvider.Local:
-					case StorageProvider.AzureBlob:
+					case StorageProvider.Azure:
 						break;
 					default:
 						return ValidationResult.Error("Invalid storage provider specified");
 				}
 				// Validate azure blob storage requires an output file to be specified
-				if (settings.Storage == StorageProvider.AzureBlob && string.IsNullOrWhiteSpace(settings.OutputFile))
+				if (settings.Storage == StorageProvider.Azure && string.IsNullOrWhiteSpace(settings.OutputFile))
 				{
 					return ValidationResult.Error("Output file must be specified when using Azure Blob Storage");
+				}
+				if(settings.Storage == StorageProvider.Azure && string.IsNullOrWhiteSpace(settings.StorageAccount))
+				{
+					return ValidationResult.Error("Storage account must be specified when using Azure Blob Storage");
+				}
+				if(settings.Storage == StorageProvider.Azure && string.IsNullOrWhiteSpace(settings.Container))
+				{
+					return ValidationResult.Error("Container must be specified when using Azure Blob Storage");
 				}
 
 				return ValidationResult.Success();
@@ -187,19 +196,48 @@ namespace SentinelFIM.Console.Commands.BaselineCommands
 		{
 			try
 			{
+				string statusMessage = settings.Storage switch
+				{
+					StorageProvider.Local => "Saving baseline to local storage",
+					StorageProvider.Azure => "Uploading to Azure Blob Storage",
+					_ => throw new InvalidOperationException("Unsupported storage type.")
+				};
 				AnsiConsole.MarkupLine("[blue]Note:[/] Baseline creation time depends on the number of files and the size of the directory tree.");
 				
 				CreateBaselineResults results = new CreateBaselineResults(false, string.Empty, 0,  String.Empty, TimeSpan.Zero, 0);
+				CreateBaselineOptions? options = new CreateBaselineOptions(
+							DirectoryPath: settings.Path,
+							OutputPath: settings.OutputFile,
+							Format: settings.Format,
+							IsRecursive: settings.IsRecursive,
+							StorageProvider: settings.Storage,
+							null);
+				switch (settings.Storage)
+				{
+					case StorageProvider.Local:
+						break;
+					case StorageProvider.Azure:
+						options = new CreateBaselineOptions(
+							DirectoryPath: settings.Path,
+							OutputPath: settings.OutputFile,
+							Format: settings.Format,
+							IsRecursive: settings.IsRecursive,
+							StorageProvider: settings.Storage,
+							new AzureBlobProviderOptions
+							(
+								StorageAccountName: settings.StorageAccount ?? string.Empty,
+								ContainerName: settings.Container ?? string.Empty
+							));
+						break;
+					default:
+						throw new InvalidOperationException("Unsupported storage type.");
+				}
 				AnsiConsole.Status()
 					.Spinner(Spinner.Known.Dots10)
 					.SpinnerStyle(Style.Parse("green"))
-					.Start("Creating Baseline...", ctx =>
+					.Start(statusMessage, ctx =>
 					{
-						results = _baselineCreator.Execute(settings.Path, settings.OutputFile, settings.Format, settings.IsRecursive, cancellationToken);
-						//Task.Delay(100).Wait(); // Add a small delay for testing purposes
-						ctx.Status("Done");
-						// Add a small delay for testing purposes
-						//Task.Delay(100).Wait();
+						results = _baselineCreator.Execute(options, cancellationToken);
 						AnsiConsole.WriteLine();
 					});
 
@@ -226,6 +264,12 @@ namespace SentinelFIM.Console.Commands.BaselineCommands
 			}
 			catch (Exception ex)
 			{
+				//if(settings.Storage == StorageProvider.Azure)
+				//{
+				//	_logger.LogError("Azure authentication failed for path: {Path}. Error: {Error}", settings.Path, ex.Message);
+				//	AnsiConsole.MarkupLine($"[red]Azure authentication failed\nRun 'az login' and try again.[/]");
+				//	return;
+				//}
 				AnsiConsole.MarkupLine($"[red]An error occurred while creating the baseline: {Markup.Escape(ex.Message)}[/]");
 				_logger.LogError(ex, "An error occurred while creating the baseline for path: {Path}", settings.Path);
 			}

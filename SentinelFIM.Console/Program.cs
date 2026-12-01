@@ -24,17 +24,31 @@ builder.Logging.ClearProviders();
 
 #region Services
 //Infrastructure & Core Services
+
+//Hashing Services
 builder.Services.AddSingleton<IHashProvider, SHA256HashProvider>();
+
+//Baseline Format Services
 builder.Services.AddSingleton<IBaselineDeserializer, JsonBaselineDeserializer>();
 builder.Services.AddSingleton<IBaselineSerializer, JsonBaselineSerializer>();
 builder.Services.AddSingleton<ICompositeBaseline, JsonBaselineComposite>();
+
+//Baseline Application Services
 builder.Services.AddSingleton<BaselineCreator>();
 builder.Services.AddSingleton<BaselineLoader>();
+
+//Storage Providers and Factory
 builder.Services.AddSingleton<IBaselineStorageProvider, LocalBaselineStorageProvider>();
+builder.Services.AddSingleton<IBaselineStorageProvider, AzureBlobBaselineStorageProvider>();
+builder.Services.AddSingleton<IBaselineStorageProviderFactory, BaselineStorageProviderFactory>();
+
+
 builder.Services.AddTransient<IIntegrityMonitor, PollingBaselineFileMonitor>();
 
+//Application Use Cases
 builder.Services.AddTransient<CreateBaselineUseCase>();
 builder.Services.AddTransient<MonitorBaselineUseCase>();
+
 //File provider name conflicts with an existing IFileProvider and FileSystemProvider
 //Used the full namespace for the interface as a compensating control
 builder.Services.AddSingleton<SentinelFIM.Core.Files.IFileProvider, SentinelFIM.Infrastructure.Files.FileSystemProvider>();
