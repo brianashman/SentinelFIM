@@ -1,6 +1,8 @@
 ﻿using Microsoft.Extensions.Logging;
 using Moq;
 using SentinelFIM.Application.Baseline;
+using SentinelFIM.Core.Baseline.Storage;
+using SentinelFIM.Core.Identifiers;
 using SentinelFIM.Infrastructure.Baseline.Storage;
 using SentinelFIM.Infrastructure.Baseline.Store.Json;
 using SentinelFIM.Tests.Shared;
@@ -15,23 +17,25 @@ namespace SentinelFIM.Tests
 	{
 		private readonly Mock<ILogger<BaselineLoader>> _logger;
 		private readonly Mock<ILogger<JsonBaselineDeserializer>> _baselineDeserializerLogger;
-		private readonly Mock<ILogger<LocalBaselineStorageProvider>> _baselineStorageProviderLogger;
 
 
 		private readonly BaselineLoader _baselineLoader;
 		private readonly JsonBaselineDeserializer _baselineDeserializer;
-		private readonly LocalBaselineStorageProvider _baselineStorageProvider;
+		private readonly BaselineStorageProviderFactory _baselineStorageProviderFactory = new BaselineStorageProviderFactory(
+			new List<IBaselineStorageProvider>
+			{
+				new LocalBaselineStorageProvider(new Mock<ILogger<LocalBaselineStorageProvider>>().Object),
+			}
+			);
 
 		public BaselineLoaderTests()
 		{
 			_logger = new Mock<ILogger<BaselineLoader>>();
 			_baselineDeserializerLogger = new Mock<ILogger<JsonBaselineDeserializer>>();
-			_baselineStorageProviderLogger = new Mock<ILogger<LocalBaselineStorageProvider>>();
 
 			_baselineDeserializer = new JsonBaselineDeserializer(_baselineDeserializerLogger.Object);
-			_baselineStorageProvider = new LocalBaselineStorageProvider(_baselineStorageProviderLogger.Object);
 
-			_baselineLoader = new BaselineLoader(_baselineDeserializer, _logger.Object, _baselineStorageProvider);
+			_baselineLoader = new BaselineLoader(_baselineDeserializer, _logger.Object, _baselineStorageProviderFactory);
 		}
 
 
@@ -44,7 +48,7 @@ namespace SentinelFIM.Tests
 				testDirectoryPath = FileSystemTestUtilities.CreateRandomTestDirectory();
 				var nonExistentBaselineFilePath = Path.Combine(testDirectoryPath, "nonexistent_baseline.yml");
 
-				Assert.Throws<FileNotFoundException>(() => _baselineLoader.LoadBaseline(nonExistentBaselineFilePath));
+				Assert.Throws<FileNotFoundException>(() => _baselineLoader.LoadBaseline(nonExistentBaselineFilePath, StorageProvider.Local, null));
 			}
 			finally
 			{
@@ -62,7 +66,7 @@ namespace SentinelFIM.Tests
 				var invalidBaselineFilePath = Path.Combine(testDirectoryPath, "invalid_baseline.txt");
 				File.WriteAllText(invalidBaselineFilePath, "This is not a valid baseline file.");
 
-				Assert.Throws<JsonException>(() => _baselineLoader.LoadBaseline(invalidBaselineFilePath));
+				Assert.Throws<JsonException>(() => _baselineLoader.LoadBaseline(invalidBaselineFilePath, StorageProvider.Local, null));
 			}
 			finally
 			{
@@ -79,7 +83,7 @@ namespace SentinelFIM.Tests
 				var emptyBaselineFilePath = Path.Combine(testDirectoryPath, "empty_baseline.txt");
 				File.WriteAllText(emptyBaselineFilePath, string.Empty);
 
-				Assert.Throws<JsonException>(() => _baselineLoader.LoadBaseline(emptyBaselineFilePath));
+				Assert.Throws<JsonException>(() => _baselineLoader.LoadBaseline(emptyBaselineFilePath, StorageProvider.Local, null));
 			}
 			finally
 			{

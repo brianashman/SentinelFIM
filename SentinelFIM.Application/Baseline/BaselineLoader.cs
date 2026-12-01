@@ -12,17 +12,17 @@ namespace SentinelFIM.Application.Baseline
 	{
 		private readonly IBaselineDeserializer _baselineDeserializer;
 		private readonly ILogger<BaselineLoader> _logger;
-		private readonly IBaselineStorageProvider _baselineStorageProvider;
-		public BaselineLoader(IBaselineDeserializer baselineDeserializer, ILogger<BaselineLoader> logger, IBaselineStorageProvider baselineStorageProvider)
+		private readonly IBaselineStorageProviderFactory _baselineStorageProviderFactory;
+		public BaselineLoader(IBaselineDeserializer baselineDeserializer, ILogger<BaselineLoader> logger, IBaselineStorageProviderFactory baselineStorageProviderFactory)
 		{
 			_baselineDeserializer = baselineDeserializer;
 			_logger = logger;
-			_baselineStorageProvider = baselineStorageProvider;
+			_baselineStorageProviderFactory = baselineStorageProviderFactory;
 		}
 
-		public BaselineDocument LoadBaseline(string path)
+		public BaselineDocument LoadBaseline(string path, string storageProvider, StorageProviderOptions? options)
 		{
-			using var stream = _baselineStorageProvider.Load(path);
+			using var stream = _baselineStorageProviderFactory.Create(storageProvider).Load(path, options);
 			return _baselineDeserializer.Deserialize(stream);	
 		}
 	}

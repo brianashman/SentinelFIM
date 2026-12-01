@@ -1,4 +1,5 @@
-﻿using Spectre.Console.Cli;
+﻿using SentinelFIM.Core.Identifiers;
+using Spectre.Console.Cli;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -21,5 +22,18 @@ namespace SentinelFIM.Console.Commands.BaselineCommands.Settings
 		[CommandOption("-o|--once")]
 		[Description("Only check the baseline once, instead of continuously")]
 		public bool Once { get; init; }
+
+		[CommandOption("-s|--storage <storageProvider>")]
+		[Description("The storage provider for the baseline")]
+		[DefaultValue(StorageProvider.Local)]
+		public required string Storage { get; init; }
+
+		[CommandOption("--storage-account <storageAccount>")]
+		[Description("The azure storage account for baseline")]
+		public string? StorageAccount { get; init; }
+
+		[CommandOption("--container <container>")]
+		[Description("The azure storage container name for the baseline")]
+		public string? Container { get; init; }
 	}
 }

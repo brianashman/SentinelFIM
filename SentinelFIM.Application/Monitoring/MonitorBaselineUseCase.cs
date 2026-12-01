@@ -2,7 +2,7 @@
 using SentinelFIM.Core.Baseline.Models;
 using SentinelFIM.Core.Monitoring.Baseline;
 using SentinelFIM.Core.Monitoring.Models.Monitoring;
-
+using SentinelFIM.Core.Baseline.Storage;
 namespace SentinelFIM.Application.Monitoring
 {
 	public class MonitorBaselineUseCase
@@ -21,14 +21,14 @@ namespace SentinelFIM.Application.Monitoring
 			remove { _integrityMonitor.StatusChanged -= value; }
 		}
 
-		public IEnumerable<MonitoringAlert> CheckBaseline(string baselinePath, CancellationToken cancellationToken)
+		public IEnumerable<MonitoringAlert> CheckBaseline(string baselinePath, string storageProvider, StorageProviderOptions? options, CancellationToken cancellationToken)
 		{
-			var baselineDocument = _baselineLoader.LoadBaseline(baselinePath);
+			var baselineDocument = _baselineLoader.LoadBaseline(baselinePath, storageProvider, options);
 			return _integrityMonitor.Scan(new BaselineContext(baselinePath, baselineDocument), cancellationToken);
 		}
-		public IEnumerable<MonitoringAlert> MonitorBaseline(string baselinePath, int? intervalSeconds, CancellationToken cancellationToken)
+		public IEnumerable<MonitoringAlert> MonitorBaseline(string baselinePath, string storageProvider, StorageProviderOptions? options, int? intervalSeconds, CancellationToken cancellationToken)
 		{
-			var baselineDocument = _baselineLoader.LoadBaseline(baselinePath);
+			var baselineDocument = _baselineLoader.LoadBaseline(baselinePath, storageProvider, options);
 			return _integrityMonitor.Monitor(new BaselineContext(baselinePath, baselineDocument), intervalSeconds, cancellationToken);
 		}
 	}

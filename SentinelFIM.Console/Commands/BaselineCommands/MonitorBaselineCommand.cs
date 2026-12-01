@@ -1,6 +1,8 @@
 ﻿using Microsoft.Extensions.Logging;
 using SentinelFIM.Application.Monitoring;
 using SentinelFIM.Console.Commands.BaselineCommands.Settings;
+using SentinelFIM.Core.Baseline.Storage;
+using SentinelFIM.Core.Identifiers;
 using SentinelFIM.Core.Monitoring.Baseline;
 using SentinelFIM.Core.Monitoring.Models;
 using SentinelFIM.Core.Monitoring.Models.Monitoring;
@@ -24,10 +26,20 @@ namespace SentinelFIM.Console.Commands.BaselineCommands
 			_logger = logger;
 		}
 
-		private void CheckOnce(string baselinePath, int interval, bool once, CancellationToken cancellationToken)
+		private void CheckOnce(MonitorBaselineSettings settings, CancellationToken cancellationToken)
 		{
-			_logger.LogInformation("Checking baseline file {BaselinePath} for changes", baselinePath);
-			var results = _monitorBaselineUsecase.CheckBaseline(baselinePath, cancellationToken);
+
+			_logger.LogInformation("Checking baseline file {BaselinePath} for changes", settings.Baseline);
+			IEnumerable<MonitoringAlert> results = [];
+			if (settings.Storage == StorageProvider.Azure)
+				results = _monitorBaselineUsecase.CheckBaseline(
+					settings.Baseline,settings.Storage, 
+					new AzureBlobProviderOptions(settings.StorageAccount!, settings.Container!), 
+					cancellationToken);
+			else
+				results = _monitorBaselineUsecase.CheckBaseline(
+					settings.Baseline, settings.Storage,
+					null, cancellationToken);
 			int count = 0;
 			
 			foreach (var result in results)
@@ -64,8 +76,8 @@ namespace SentinelFIM.Console.Commands.BaselineCommands
 			}
 			if(count == 0)
 			{
-				_logger.LogInformation("No changes detected in baseline file: {BaselinePath}", baselinePath);
-				AnsiConsole.MarkupLine($"[yellow]No changes detected in baseline file: {baselinePath}[/]");
+				_logger.LogInformation("No changes detected in baseline file: {BaselinePath}", settings.Baseline);
+				AnsiConsole.MarkupLine($"[yellow]No changes detected in baseline file: {settings.Baseline}[/]");
 				return;
 			}
 		}
@@ -97,15 +109,26 @@ namespace SentinelFIM.Console.Commands.BaselineCommands
 			}
 		}
 		//Reminder to implement a way to change the monitoring implementation to prevent polling only.
-		private void CheckContinuously(string baselinePath, int? interval, bool once, CancellationToken cancellationToken)
+		private void CheckContinuously(MonitorBaselineSettings settings, CancellationToken cancellationToken)
 		{
-			var baselineIterator = _monitorBaselineUsecase.MonitorBaseline(baselinePath, interval, cancellationToken);
+			IEnumerable<MonitoringAlert> baselineIterator = [];
+
+			if (settings.Storage == StorageProvider.Azure)
+				baselineIterator = _monitorBaselineUsecase.MonitorBaseline(
+					settings.Baseline, settings.Storage,
+					new AzureBlobProviderOptions(settings.StorageAccount!, settings.Container!),
+					settings.Interval,
+					cancellationToken);
+			else
+				baselineIterator = _monitorBaselineUsecase.MonitorBaseline(
+					settings.Baseline, settings.Storage,
+					null, settings.Interval, cancellationToken);
 
 			AnsiConsole.MarkupLine("[purple]Note: Only polling approach is currently implemented[/]");
 
 			AnsiConsole.WriteLine();
 
-			AnsiConsole.MarkupLine($"[yellow]Monitoring baseline file {baselinePath} using interval: {interval} seconds.[/]");
+			AnsiConsole.MarkupLine($"[yellow]Monitoring baseline file {settings.Baseline} using interval: {settings.Interval} seconds.[/]");
 			
 			AnsiConsole.WriteLine();
 			var panel = new Panel("[yellow]Press [bold red]Ctrl+C[/] to stop monitoring[/]").BorderColor(Color.Red);
@@ -148,13 +171,47 @@ namespace SentinelFIM.Console.Commands.BaselineCommands
 				helpShown = true;
 				return ValidationResult.Error("Interval must be greater than 0");
 			}
+
+			ValidationResult ValidateStorage()
+			{
+				switch (settings.Storage)
+				{
+					case StorageProvider.Local:
+					case StorageProvider.Azure:
+						break;
+
+					default:
+						return ValidationResult.Error(
+							"Invalid storage provider specified");
+				}
+
+				if (settings.Storage == StorageProvider.Azure &&
+					string.IsNullOrWhiteSpace(settings.StorageAccount))
+				{
+					return ValidationResult.Error(
+						"Storage account must be specified when using Azure Blob Storage");
+				}
+
+				if (settings.Storage == StorageProvider.Azure &&
+					string.IsNullOrWhiteSpace(settings.Container))
+				{
+					return ValidationResult.Error(
+						"Container must be specified when using Azure Blob Storage");
+				}
+
+				return ValidationResult.Success();
+			}
+			
+			var storageResult = ValidateStorage();
+			if (!storageResult.Successful) return storageResult;
+
 			return ValidationResult.Success();
 		}
 
 		public override int Execute(CommandContext context, MonitorBaselineSettings settings, CancellationToken cancellationToken)
 		{
-			if (settings.Once) CheckOnce(settings.Baseline, settings.Interval, settings.Once, cancellationToken);
-			else CheckContinuously(settings.Baseline, settings.Interval, settings.Once, cancellationToken);
+			if (settings.Once) CheckOnce(settings, cancellationToken);
+			else CheckContinuously(settings, cancellationToken);
 			return 0;
 		}
 	}
