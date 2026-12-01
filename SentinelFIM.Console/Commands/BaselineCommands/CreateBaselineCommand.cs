@@ -10,6 +10,7 @@ using Spectre.Console;
 using Spectre.Console.Cli;
 using System.Diagnostics;
 using System.Timers;
+using System.Xml.Schema;
 
 namespace SentinelFIM.Console.Commands.BaselineCommands
 {
@@ -105,35 +106,80 @@ namespace SentinelFIM.Console.Commands.BaselineCommands
 			DisplayEnumerationResults(values, count, path);
 			return;
 		}
+
 		public override ValidationResult Validate(CommandContext context, CreateBaselineSettings settings)
 		{
 			// Validate output path is specified when not in preview mode
-			if (string.IsNullOrWhiteSpace(settings.OutputFile) && !settings.Preview) 
+			ValidationResult ValidateOutputPathNotInPreview()
 			{
-				var result = ValidationResult.Error("" +
-				"Output Path must be specified with -o or --output");
-				AnsiConsole.MarkupLine("[yellow]Use -h or --help for more options[/]");
-				return result;
+				if (string.IsNullOrWhiteSpace(settings.OutputFile) && !settings.Preview)
+				{
+					var result = ValidationResult.Error("Output Path must be specified with -o or --output");
+					AnsiConsole.MarkupLine("[yellow]Use -h or --help for more options[/]");
+					return result;
+				}
+				return ValidationResult.Success();
 			}
+
 			// Validate preview mode does not specify an output path
-			if (settings.Preview && !string.IsNullOrWhiteSpace(settings.OutputFile))
+			ValidationResult ValidatePreviewMode()
 			{
-				return ValidationResult.Error("Cannot specify an output file when using --preview");
+				if (settings.Preview && !string.IsNullOrWhiteSpace(settings.OutputFile))
+				{
+					var result = ValidationResult.Error("Cannot specify an output file when using --preview");
+					AnsiConsole.MarkupLine("[yellow]Use -h or --help for more options[/]");
+					return result;
+				}
+				return ValidationResult.Success();
 			}
+
 			//Validate Correct Storage Provider is specified
-			switch(settings.Storage)
+			ValidationResult ValidateStorage()
 			{
-				case StorageProvider.Local:
-				case StorageProvider.AzureBlob:
-					break;
-				default:
-					return ValidationResult.Error("Invalid storage provider specified");
+				switch(settings.Storage)
+				{
+					case StorageProvider.Local:
+					case StorageProvider.AzureBlob:
+						break;
+					default:
+						return ValidationResult.Error("Invalid storage provider specified");
+				}
+				// Validate azure blob storage requires an output file to be specified
+				if (settings.Storage == StorageProvider.AzureBlob && string.IsNullOrWhiteSpace(settings.OutputFile))
+				{
+					return ValidationResult.Error("Output file must be specified when using Azure Blob Storage");
+				}
+
+				return ValidationResult.Success();
 			}
-			// Validate azure blob storage requires an output file to be specified
-			if (settings.Storage == StorageProvider.AzureBlob && string.IsNullOrWhiteSpace(settings.OutputFile))
+
+
+			//Reminder to add additional supported formats as they are implemented. Currently only JSON is supported.
+			ValidationResult ValidateFormat()
 			{
-				return ValidationResult.Error("Output file must be specified when using Azure Blob Storage");
+				string[] supportedFormats = 
+					[
+					"json",
+					];
+				var formatValid = supportedFormats.Contains(settings.Format, StringComparer.OrdinalIgnoreCase);
+				if (!formatValid) return ValidationResult.Error($"Invalid format specified: {settings.Format}. Only 'json' is currently supported.");
+
+				return ValidationResult.Success();
 			}
+
+
+			//Return on the first error instead of accumulating.
+			var storageResult = ValidateStorage();
+			if (!storageResult.Successful) return storageResult;
+			
+			var formatResult = ValidateFormat();
+			if (!formatResult.Successful) return formatResult;
+
+			var outputPathResult = ValidateOutputPathNotInPreview();
+			if (!outputPathResult.Successful) return outputPathResult;
+			
+			var previewResult = ValidatePreviewMode();
+			if (!previewResult.Successful) return previewResult;
 
 			return ValidationResult.Success();
 		}
@@ -142,9 +188,8 @@ namespace SentinelFIM.Console.Commands.BaselineCommands
 			try
 			{
 				AnsiConsole.MarkupLine("[blue]Note:[/] Baseline creation time depends on the number of files and the size of the directory tree.");
-				var panel = new Panel("[yellow]Press [bold red]Ctrl+C[/] to stop creation[/]").BorderColor(Color.Red);
-				AnsiConsole.Write(panel);
-				CreateBaselineResults results = new CreateBaselineResults(0, String.Empty, TimeSpan.Zero, 0);
+				
+				CreateBaselineResults results = new CreateBaselineResults(false, string.Empty, 0,  String.Empty, TimeSpan.Zero, 0);
 				AnsiConsole.Status()
 					.Spinner(Spinner.Known.Dots10)
 					.SpinnerStyle(Style.Parse("green"))
@@ -157,21 +202,32 @@ namespace SentinelFIM.Console.Commands.BaselineCommands
 						//Task.Delay(100).Wait();
 						AnsiConsole.WriteLine();
 					});
-			
-				if (results.FilesSaved == 0) AnsiConsole.MarkupLine("[yellow]No Files Saved[/]");
-				else if(File.Exists(results.OutputPath))
-				{ 
-					AnsiConsole.MarkupLine($"[green]Baseline created successfully![/]"); 
-					AnsiConsole.MarkupLine($"[yellow]Output Path:[/] [bold]{Markup.Escape(results.OutputPath)}[/]");
-					AnsiConsole.MarkupLine($"[yellow]Baseline Size:[/] [bold]{results.BaselineFileSize}[/] bytes");
-					AnsiConsole.MarkupLine($"[yellow]Files Saved:[/] [bold]{results.FilesSaved}[/]");
-					if(results.Duration.TotalSeconds < 1) AnsiConsole.MarkupLine($"[yellow]Time Taken:[/] [bold]{results.Duration.TotalMilliseconds:F2}[/] milliseconds");
-					else AnsiConsole.MarkupLine($"[yellow]Time Taken:[/] [bold]{results.Duration.TotalSeconds:F2}[/] seconds");
+
+				if (!results.IsSuccess)
+				{
+					AnsiConsole.MarkupLine($"[red]{Markup.Escape(results.Message)}[/]");
+					return;
 				}
+				
+				AnsiConsole.WriteLine();
+
+				AnsiConsole.MarkupLine($"[green]{Markup.Escape(results.Message)}[/]");
+				
+				AnsiConsole.MarkupLine($"[yellow]Output Path:[/] [bold]{Markup.Escape(results.OutputPath)}[/]");
+				AnsiConsole.MarkupLine($"[yellow]Baseline Size:[/] [bold]{results.BaselineFileSize}[/] bytes");
+				AnsiConsole.MarkupLine($"[yellow]Files Saved:[/] [bold]{results.FilesSaved}[/]");
+				if(results.Duration.TotalSeconds < 1) AnsiConsole.MarkupLine($"[yellow]Time Taken:[/] [bold]{results.Duration.TotalMilliseconds:F2}[/] milliseconds");
+				else AnsiConsole.MarkupLine($"[yellow]Time Taken:[/] [bold]{results.Duration.TotalSeconds:F2}[/] seconds");
+				
 			}
 			catch(OperationCanceledException)
 			{
 				AnsiConsole.MarkupLine("[red]Baseline creation was canceled.[/]");
+			}
+			catch (Exception ex)
+			{
+				AnsiConsole.MarkupLine($"[red]An error occurred while creating the baseline: {Markup.Escape(ex.Message)}[/]");
+				_logger.LogError(ex, "An error occurred while creating the baseline for path: {Path}", settings.Path);
 			}
 		}
 		public override int Execute(CommandContext context, CreateBaselineSettings settings, CancellationToken cancellationToken)

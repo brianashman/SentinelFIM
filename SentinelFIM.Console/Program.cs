@@ -29,6 +29,7 @@ builder.Services.AddSingleton<IBaselineDeserializer, JsonBaselineDeserializer>()
 builder.Services.AddSingleton<IBaselineSerializer, JsonBaselineSerializer>();
 builder.Services.AddSingleton<ICompositeBaseline, JsonBaselineComposite>();
 builder.Services.AddSingleton<BaselineCreator>();
+builder.Services.AddSingleton<BaselineLoader>();
 builder.Services.AddSingleton<IBaselineStorageProvider, LocalBaselineStorageProvider>();
 builder.Services.AddTransient<IIntegrityMonitor, PollingBaselineFileMonitor>();
 

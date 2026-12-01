@@ -28,10 +28,11 @@ namespace SentinelFIM.Console.Commands.BaselineCommands
 		{
 			_logger.LogInformation("Checking baseline file {BaselinePath} for changes", baselinePath);
 			var results = _monitorBaselineUsecase.CheckBaseline(baselinePath, cancellationToken);
-
+			int count = 0;
 			
 			foreach (var result in results)
 			{
+				count++;
 				AnsiConsole.MarkupLine($"[bold red]Alert:[/] {result.AlertType}");
 				AnsiConsole.MarkupLine($"[bold yellow]Message:[/] {result.AlertMessage}");
 				AnsiConsole.MarkupLine($"[bold yellow]Path:[/] {result.Path}");
@@ -61,11 +62,10 @@ namespace SentinelFIM.Console.Commands.BaselineCommands
 				AnsiConsole.Write(rule);
 				AnsiConsole.WriteLine();
 			}
-
-			if (results == null)
+			if(count == 0)
 			{
-				_logger.LogInformation("No changes detected in baseline file {BaselinePath}", baselinePath);
-
+				_logger.LogInformation("No changes detected in baseline file: {BaselinePath}", baselinePath);
+				AnsiConsole.MarkupLine($"[yellow]No changes detected in baseline file: {baselinePath}[/]");
 				return;
 			}
 		}

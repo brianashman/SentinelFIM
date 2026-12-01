@@ -13,7 +13,7 @@ namespace SentinelFIM.Console.Commands.BaselineCommands.Settings
 		private const string DefaultAlgorithm = "sha256";
 
 		[CommandArgument(0, "[Path]")]
-		[Description("The path to create the baseline for")]
+		[Description("The path to create the baseline for. Defaults to the current directory")]
 		[DefaultValue(DefaultPath)]
 		public required string Path { get; init; }
 

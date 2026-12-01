@@ -28,8 +28,9 @@ namespace SentinelFIM.Application.Baseline
 			bool isRecursive, CancellationToken cancellationToken)
 		{
 			Stopwatch timer = Stopwatch.StartNew();
+			if (string.IsNullOrEmpty(Path.GetExtension(outputPath)))
+				outputPath = Path.ChangeExtension(outputPath, format.ToLowerInvariant());
 			string createdOutputFile = Path.GetFullPath(outputPath);
-
 			List<BaselineEntry> baseline = [];
 			baseline.AddRange(_baselineCreator.CreateBaseline(directoryPath, isRecursive, cancellationToken));
 
@@ -38,8 +39,9 @@ namespace SentinelFIM.Application.Baseline
 				_logger.LogInformation("Attempting to save baseline to path: {OutputPath}", createdOutputFile);
 				if (baseline.Count == 0)
 				{
+					timer.Stop();
 					_logger.LogWarning("No baseline data to save.");
-					return new CreateBaselineResults(0, String.Empty, TimeSpan.Zero, 0);
+					return new CreateBaselineResults(false, $"No Files were found to save baseline data in: {directoryPath}", 0,  String.Empty, timer.Elapsed, 0);
 				}
 				var metadata = new BaselineMetadata(
 					OutputFormat: format,
@@ -60,7 +62,7 @@ namespace SentinelFIM.Application.Baseline
 				throw;
 			}
 			long length = new FileInfo(createdOutputFile).Length;
-			return new CreateBaselineResults(baseline.Count, createdOutputFile, timer.Elapsed, length);
+			return new CreateBaselineResults(true, "Baseline created successfully.", baseline.Count, createdOutputFile, timer.Elapsed, length);
 		}
 	}
 }
