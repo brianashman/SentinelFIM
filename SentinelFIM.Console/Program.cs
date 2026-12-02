@@ -98,6 +98,8 @@ app.Configure(config =>
 			.WithExample("monitor", "C:\\path\\to\\baseline.json");
 		
 	});
+	config.AddCommand<InfoCommand>("info")
+		.WithDescription("Displays information about SentinelFIM and its components");
 });
 
 return app.Run(args, cts.Token);
