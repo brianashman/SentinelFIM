@@ -2,7 +2,7 @@
 
 SentinelFIM is a cross-platform File Integrity Monitoring (FIM) platform built with C# and .NET that detects unauthorized file changes through cryptographic integrity verification, baseline analysis, and continuous monitoring.
 
-By establishing a trusted baseline and validating filesystem state against that baseline, SentinelFIM can identify unexpected modifications, file deletions, and integrity violations that may indicate tampering, malware activity, configuration drift, or unauthorized system changes.
+By establishing a trusted baseline with optional cloud-based persistence, and validating filesystem state against that baseline, SentinelFIM can identify unexpected modifications, file deletions, and integrity violations that may indicate tampering, malware activity, configuration drift, or unauthorized system changes.
 
 Rather than being designed as a single-purpose utility, SentinelFIM is built as an extensible monitoring platform. Monitoring, hashing, persistence, reporting, and presentation concerns are separated into independent components, allowing new capabilities to be introduced without modifying existing business logic.
 
@@ -20,7 +20,7 @@ Create a baseline (Format defaults to JSON):
 ```bash
 sentinelfim baseline create <your-target-directory> \
 	--format json \
-	--output baseline.json \
+	--output baseline \
 ```
 
 Choose your preferred storage provider for baseline persistence (Local file system & azure blob storage currently supported). Configure the appropriate options:
@@ -35,27 +35,33 @@ sentinelfim baseline create <your-target-directory> \
 ```
 Monitor the baseline for changes:
 ```bash
-sentinelfim baseline monitor <baseline-file> --path 
+sentinelfim baseline monitor <baseline-file> 
 ```
 
-Command-line options and usage information can be found in the CLI help:
+Command-line options and usage information can be found in the CLI help and info:
 ```bash
+sentinelfim info
 sentinelfim --help
 ```
 
-Supported Providers
-
-Formats:
-- JSON
+Formats
+- JSON (default)
 - XML
 
-Hash Algorithms:
-- SHA-256
+Hash Algorithms
+- SHA-256 (default)
+- SHA-384
 - SHA-512
+- SHA-1
+- MD5
 
-Storage Providers:
-- Local File System
+Storage Providers
+- Local File System (Default)
 - Azure Blob Storage
+
+Monitoring Engines
+- Event (default)
+- Polling
 
 ---
 
@@ -103,16 +109,24 @@ cd <your-output-directory>
 ### Integrity Monitoring
 
 - Cryptographic file integrity verification
-- SHA-256 support
-- SHA-512 support
 - Baseline generation and persistence
 - Baseline comparison and validation
 - File modification detection
 - File deletion detection
-- Continuous polling-based monitoring
+- Event-driven monitoring
+- Polling-based monitoring
+- Directory deletion detection
+- Storage-provider independent monitoring
+- Multiple monitoring engine support
 - Recursive directory monitoring
 - Monitoring status events and lifecycle notifications
 - Cancellation-aware long-running monitoring operations
+
+### Persistence
+
+- Local file-system baseline persistence
+- Azure Blob Storage baseline persistence
+- Storage-provider abstraction
 
 ### Baseline Management
 
@@ -128,12 +142,12 @@ cd <your-output-directory>
 - Layered architecture
 - Dependency injection throughout the application
 - Provider-based hashing architecture
-- Pluggable baseline serialization formats
 - Factory-based provider selection
 - Swappable monitoring implementations
 - Implementation-independent monitoring abstractions
 - Separation of presentation, application, domain, and infrastructure concerns
 - Cross-platform .NET architecture
+- Pluggable monitoring engines
 
 ### Platform Support
 
@@ -180,9 +194,7 @@ docs/architecture-overview.md
 ### Monitoring
 
 - In-memory monitoring mode
-- Event-driven monitoring implementations
 - Additional monitoring providers
-- Monitoring implementation factory
 
 ### Reporting
 
@@ -211,7 +223,15 @@ docs/architecture-overview.md
 
 SentinelFIM is an actively developed security and systems engineering project focused on file integrity monitoring, tamper detection, and extensible monitoring architectures.
 
-The current release focuses on delivering a complete command-line monitoring experience while future releases will expand monitoring capabilities, reporting options, automated testing coverage, and user interfaces.
+Current Release Highlights
+
+• Event-driven file integrity monitoring
+• Polling-based monitoring
+• JSON and XML baseline formats
+• Azure Blob Storage integration
+• Multiple cryptographic hash algorithms
+• Extensible provider-based architecture
+
 
 ---
 
