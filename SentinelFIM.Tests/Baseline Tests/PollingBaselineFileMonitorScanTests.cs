@@ -17,7 +17,7 @@ namespace SentinelFIM.Tests.Baseline_Tests
 	{
 		private readonly Mock<ILogger<PollingBaselineFileMonitor>> _monitorLoggerMock;
 
-		private readonly IHashProvider _hashProvider;
+		private readonly IHashProviderFactory _hashProviderFactory;
 		private readonly TimeSpan _timeout = TimeSpan.FromSeconds(10);
 
 		private readonly PollingBaselineFileMonitor _baselineFileMonitor;
@@ -26,9 +26,9 @@ namespace SentinelFIM.Tests.Baseline_Tests
 		public PollingBaselineFileMonitorScanTests()
 		{
 			_monitorLoggerMock = new Mock<ILogger<PollingBaselineFileMonitor>>();
-			_hashProvider = new SHA256HashProvider();
+			_hashProviderFactory = new HashProviderFactory(new List<IHashProvider>() { new SHA256HashProvider() });
 
-			_baselineFileMonitor = new PollingBaselineFileMonitor(_monitorLoggerMock.Object, _hashProvider);
+			_baselineFileMonitor = new PollingBaselineFileMonitor(_monitorLoggerMock.Object, _hashProviderFactory);
 		}
 
 		private void DisposeTestEnvironment(string directory) => FileSystemTestUtilities.DeleteTestDirectoryRecursive(directory);
@@ -160,7 +160,7 @@ namespace SentinelFIM.Tests.Baseline_Tests
 			BaselineContext baselineContext = new BaselineContext
 			(
 				Path: "test-baseline.yml",
-				BaselineDocument: new BaselineDocument(new BaselineMetadata("", DateTime.Now, false), new List<BaselineEntry>())
+				BaselineDocument: new BaselineDocument(new BaselineMetadata("", @".\test-baseline.yml", DateTime.Now, false), new List<BaselineEntry>())
 			);
 
 			cts.Cancel(); 

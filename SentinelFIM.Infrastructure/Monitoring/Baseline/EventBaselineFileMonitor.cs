@@ -171,7 +171,7 @@ namespace SentinelFIM.Infrastructure.Monitoring.Baseline
 					watcher.IncludeSubdirectories = true;
 				}
 				else watcher.Path = baselineContext.BaselineDocument.Metadata.RootPath;
-				watcher.NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.Size;
+				watcher.NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.Size | NotifyFilters.DirectoryName;
 
 
 				watcher.Changed += (_, e) =>
@@ -185,10 +185,24 @@ namespace SentinelFIM.Infrastructure.Monitoring.Baseline
 				};
 				watcher.Deleted += (_, e) =>
 				{
-					if (!_inMemoryBaseline.ContainsKey(e.FullPath)) return;
-					foreach (var alert in Compare(e.FullPath))
+					
+					if (_inMemoryBaseline.ContainsKey(e.FullPath))
 					{
-						_alertQueue.Enqueue(alert);
+
+						foreach (var alert in Compare(e.FullPath))
+						{
+							_alertQueue.Enqueue(alert);
+						}
+						return;
+					}
+
+					var affectedFiles = _inMemoryBaseline.Keys.Where(path => path.StartsWith(e.FullPath, StringComparison.OrdinalIgnoreCase)).ToList();
+					foreach (var file in affectedFiles)
+					{
+						foreach (var alert in Compare(file))
+						{
+							_alertQueue.Enqueue(alert);
+						}
 					}
 				};
 				watcher.Error += (_, e) =>

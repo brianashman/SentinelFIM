@@ -20,7 +20,7 @@ namespace SentinelFIM.Tests.Baseline_Tests
 		private readonly Mock<ILogger<PollingBaselineFileMonitor>> _pollingLoggerMock;
 		private readonly Mock<ILogger<JsonBaselineDeserializer>> _readerLoggerMock;
 
-		private readonly IHashProvider _hashProvider;
+		private readonly IHashProviderFactory _hashProviderFactory;
 		private readonly TimeSpan _timeout = TimeSpan.FromSeconds(10);
 
 		private const int _intervalSeconds = 2; // Interval for polling in seconds
@@ -32,8 +32,8 @@ namespace SentinelFIM.Tests.Baseline_Tests
 			_pollingLoggerMock = new Mock<ILogger<PollingBaselineFileMonitor>>();
 			_readerLoggerMock = new Mock<ILogger<JsonBaselineDeserializer>>();
 
-			_hashProvider = new SHA256HashProvider();
-			_baselineFileMonitor = new PollingBaselineFileMonitor(_pollingLoggerMock.Object, _hashProvider);
+			_hashProviderFactory = new HashProviderFactory(new List<IHashProvider>() { new SHA256HashProvider() });
+			_baselineFileMonitor = new PollingBaselineFileMonitor(_pollingLoggerMock.Object, _hashProviderFactory);
 		}
 
 		//Private methods for PollingBaselineFileMonitor constitute the internal class implementation and will not be tested.

@@ -26,6 +26,7 @@ namespace SentinelFIM.Tests.Baseline_Tests
 				Metadata: new BaselineMetadata
 				(
 					OutputFormat: OutputFormat.Json,
+					RootPath: @".\test-baseline.json",
 					CreatedAt: DateTime.UtcNow,
 					IsRecursive: false
 				),

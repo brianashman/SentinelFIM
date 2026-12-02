@@ -126,12 +126,19 @@ namespace SentinelFIM.Console.Commands.BaselineCommands
 					settings.Baseline, settings.Storage, settings.Engine,
 					null, settings.Interval, cancellationToken);
 
-			AnsiConsole.MarkupLine("[purple]Note: Only polling approach is currently implemented[/]");
+			if(settings.Engine == MonitoringEngineProvider.Polling)
+			{
+				AnsiConsole.MarkupLine($"[yellow]Monitoring baseline file {settings.Baseline} using interval: {settings.Interval} seconds.[/]");
+			}
+			else if (settings.Engine == MonitoringEngineProvider.Event)
+			{
+				AnsiConsole.MarkupLine($"[yellow]Monitoring baseline file {settings.Baseline} using event-based monitoring.[/]");
+			}
+			else
+			{
+				AnsiConsole.MarkupLine($"[yellow]Monitoring baseline file {settings.Baseline}.[/]");
+			}
 
-			AnsiConsole.WriteLine();
-
-			AnsiConsole.MarkupLine($"[yellow]Monitoring baseline file {settings.Baseline} using interval: {settings.Interval} seconds.[/]");
-			
 			AnsiConsole.WriteLine();
 			var panel = new Panel("[yellow]Press [bold red]Ctrl+C[/] to stop monitoring[/]").BorderColor(Color.Red);
 			AnsiConsole.Write(panel);
@@ -216,7 +223,6 @@ namespace SentinelFIM.Console.Commands.BaselineCommands
 				}
 				return ValidationResult.Success();
 			}
-
 			var storageResult = ValidateStorage();
 			if (!storageResult.Successful) return storageResult;
 
