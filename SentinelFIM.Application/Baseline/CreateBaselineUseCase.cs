@@ -50,6 +50,7 @@ namespace SentinelFIM.Application.Baseline
 				}
 				var metadata = new BaselineMetadata(
 					OutputFormat: options.Format,
+					RootPath: Path.GetFullPath(options.DirectoryPath),
 					IsRecursive: options.IsRecursive,
 					CreatedAt: DateTime.UtcNow
 				);

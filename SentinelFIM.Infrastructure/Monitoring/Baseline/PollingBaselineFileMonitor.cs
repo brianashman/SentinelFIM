@@ -4,6 +4,7 @@ using SentinelFIM.Core.Baseline.Models;
 using SentinelFIM.Core.Baseline.Storage;
 using SentinelFIM.Core.Files;
 using SentinelFIM.Core.Hashing;
+using SentinelFIM.Core.Identifiers;
 using SentinelFIM.Core.Monitoring.Baseline;
 using SentinelFIM.Core.Monitoring.Models;
 using SentinelFIM.Core.Monitoring.Models.Monitoring;
@@ -37,6 +38,9 @@ namespace SentinelFIM.Infrastructure.Monitoring.Baseline
 		private readonly Dictionary<string, BaselineEntry> _inMemoryBaseline;
 		private readonly IHashProviderFactory _hashProviderFactory;
 		private BaselineContext? _cachedContext;
+
+		public string Engine => MonitoringEngineProvider.Polling;
+
 		public event EventHandler<MonitoringStatus>? StatusChanged;
 
 		public PollingBaselineFileMonitor(ILogger<PollingBaselineFileMonitor> logger, IHashProviderFactory hashProviderFactory)
@@ -142,18 +146,18 @@ namespace SentinelFIM.Infrastructure.Monitoring.Baseline
 				);
 			}
 		}
-		public IEnumerable<MonitoringAlert> Scan(BaselineContext context, CancellationToken cancellationToken)
+		public IEnumerable<MonitoringAlert> Scan(BaselineContext baselineContext, CancellationToken cancellationToken)
 		{
 			cancellationToken.ThrowIfCancellationRequested();
 			//Load the Baseline if it has not been loaded yet.
-			if (_cachedContext != context)
+			if (_cachedContext != baselineContext)
 			{
-				LoadBaselineIntoMemory(context);
-				_cachedContext = context;
+				LoadBaselineIntoMemory(baselineContext);
+				_cachedContext = baselineContext;
 			}
 
 			var paths = GetPaths();
-			_logger.LogInformation("Scanning files against baseline from file: {Path}", context.Path);
+			_logger.LogInformation("Scanning files against baseline from file: {Path}", baselineContext.Path);
 			//No logs for individual files to prevent flooding the log with entries.
 			foreach (var item in paths)
 			{

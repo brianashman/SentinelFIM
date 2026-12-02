@@ -8,11 +8,13 @@ using SentinelFIM.Core.Baseline;
 using SentinelFIM.Core.Baseline.Format;
 using SentinelFIM.Core.Baseline.Storage;
 using SentinelFIM.Core.Hashing;
+using SentinelFIM.Core.Monitoring;
 using SentinelFIM.Core.Monitoring.Baseline;
 using SentinelFIM.Infrastructure.Baseline.Creator;
 using SentinelFIM.Infrastructure.Baseline.Storage;
 using SentinelFIM.Infrastructure.Baseline.Store.Json;
 using SentinelFIM.Infrastructure.Hashing;
+using SentinelFIM.Infrastructure.Monitoring;
 using SentinelFIM.Infrastructure.Monitoring.Baseline;
 using Spectre.Console.Cli;
 
@@ -47,8 +49,10 @@ builder.Services.AddSingleton<IBaselineStorageProvider, LocalBaselineStorageProv
 builder.Services.AddSingleton<IBaselineStorageProvider, AzureBlobBaselineStorageProvider>();
 builder.Services.AddSingleton<IBaselineStorageProviderFactory, BaselineStorageProviderFactory>();
 
-
+//Monitoring Services and Factory
+builder.Services.AddSingleton<IIntegrityMonitorFactory, IntegrityMonitorFactory>();
 builder.Services.AddTransient<IIntegrityMonitor, PollingBaselineFileMonitor>();
+builder.Services.AddTransient<IIntegrityMonitor, EventBaselineFileMonitor>();
 
 //Application Use Cases
 builder.Services.AddTransient<CreateBaselineUseCase>();

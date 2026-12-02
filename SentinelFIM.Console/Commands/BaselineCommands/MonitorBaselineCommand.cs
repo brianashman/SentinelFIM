@@ -34,11 +34,13 @@ namespace SentinelFIM.Console.Commands.BaselineCommands
 			if (settings.Storage == StorageProvider.Azure)
 				results = _monitorBaselineUsecase.CheckBaseline(
 					settings.Baseline,settings.Storage, 
+					settings.Engine,
 					new AzureBlobProviderOptions(settings.StorageAccount!, settings.Container!), 
 					cancellationToken);
 			else
 				results = _monitorBaselineUsecase.CheckBaseline(
 					settings.Baseline, settings.Storage,
+					settings.Engine,
 					null, cancellationToken);
 			int count = 0;
 			
@@ -115,13 +117,13 @@ namespace SentinelFIM.Console.Commands.BaselineCommands
 
 			if (settings.Storage == StorageProvider.Azure)
 				baselineIterator = _monitorBaselineUsecase.MonitorBaseline(
-					settings.Baseline, settings.Storage,
+					settings.Baseline, settings.Storage, settings.Engine,
 					new AzureBlobProviderOptions(settings.StorageAccount!, settings.Container!),
 					settings.Interval,
 					cancellationToken);
 			else
 				baselineIterator = _monitorBaselineUsecase.MonitorBaseline(
-					settings.Baseline, settings.Storage,
+					settings.Baseline, settings.Storage, settings.Engine,
 					null, settings.Interval, cancellationToken);
 
 			AnsiConsole.MarkupLine("[purple]Note: Only polling approach is currently implemented[/]");
@@ -201,9 +203,25 @@ namespace SentinelFIM.Console.Commands.BaselineCommands
 
 				return ValidationResult.Success();
 			}
-			
+			ValidationResult ValidateEngine()
+			{
+				switch (settings.Engine)
+				{
+					case MonitoringEngineProvider.Polling:
+					case MonitoringEngineProvider.Event:
+						break;
+					default:
+						return ValidationResult.Error(
+							"Invalid monitoring engine specified");
+				}
+				return ValidationResult.Success();
+			}
+
 			var storageResult = ValidateStorage();
 			if (!storageResult.Successful) return storageResult;
+
+			var engineResult = ValidateEngine();
+			if (!engineResult.Successful) return engineResult;
 
 			return ValidationResult.Success();
 		}

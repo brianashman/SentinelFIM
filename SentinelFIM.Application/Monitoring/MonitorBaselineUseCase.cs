@@ -3,33 +3,38 @@ using SentinelFIM.Core.Baseline.Models;
 using SentinelFIM.Core.Monitoring.Baseline;
 using SentinelFIM.Core.Monitoring.Models.Monitoring;
 using SentinelFIM.Core.Baseline.Storage;
+using SentinelFIM.Core.Monitoring;
 namespace SentinelFIM.Application.Monitoring
 {
 	public class MonitorBaselineUseCase
 	{
 		private readonly BaselineLoader _baselineLoader;
-		private readonly IIntegrityMonitor _integrityMonitor;
+		private readonly IIntegrityMonitorFactory _integrityMonitorFactory;
 
-		public MonitorBaselineUseCase(BaselineLoader baselineLoader, IIntegrityMonitor integrityMonitor)
+		public MonitorBaselineUseCase(BaselineLoader baselineLoader, IIntegrityMonitorFactory integrityMonitorFactory)
 		{
 			_baselineLoader = baselineLoader;
-			_integrityMonitor = integrityMonitor;
+			_integrityMonitorFactory = integrityMonitorFactory;
 		}
-		public event EventHandler<MonitoringStatus> StatusChanged
-		{
-			add { _integrityMonitor.StatusChanged += value; }
-			remove { _integrityMonitor.StatusChanged -= value; }
-		}
+		public event EventHandler<MonitoringStatus>? StatusChanged;
 
-		public IEnumerable<MonitoringAlert> CheckBaseline(string baselinePath, string storageProvider, StorageProviderOptions? options, CancellationToken cancellationToken)
+		public IEnumerable<MonitoringAlert> CheckBaseline(string baselinePath, string storageProvider, string engine, StorageProviderOptions? options, CancellationToken cancellationToken)
 		{
 			var baselineDocument = _baselineLoader.LoadBaseline(baselinePath, storageProvider, options);
-			return _integrityMonitor.Scan(new BaselineContext(baselinePath, baselineDocument), cancellationToken);
+			var monitor = _integrityMonitorFactory.Create(engine);
+			monitor.StatusChanged += ForwardStatusChanged;
+			return monitor.Scan(new BaselineContext(baselinePath, baselineDocument), cancellationToken);
 		}
-		public IEnumerable<MonitoringAlert> MonitorBaseline(string baselinePath, string storageProvider, StorageProviderOptions? options, int? intervalSeconds, CancellationToken cancellationToken)
+		public IEnumerable<MonitoringAlert> MonitorBaseline(string baselinePath, string storageProvider, string engine, StorageProviderOptions? options, int? intervalSeconds, CancellationToken cancellationToken)
 		{
 			var baselineDocument = _baselineLoader.LoadBaseline(baselinePath, storageProvider, options);
-			return _integrityMonitor.Monitor(new BaselineContext(baselinePath, baselineDocument), intervalSeconds, cancellationToken);
+			var monitor = _integrityMonitorFactory.Create(engine);
+			monitor.StatusChanged += ForwardStatusChanged;
+			return monitor.Monitor(new BaselineContext(baselinePath, baselineDocument), intervalSeconds, cancellationToken);
+		}
+		private void ForwardStatusChanged(object? sender, MonitoringStatus e)
+		{
+			StatusChanged?.Invoke(sender, e);
 		}
 	}
 }

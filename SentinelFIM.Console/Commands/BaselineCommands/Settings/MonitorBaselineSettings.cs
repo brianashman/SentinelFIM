@@ -35,5 +35,10 @@ namespace SentinelFIM.Console.Commands.BaselineCommands.Settings
 		[CommandOption("--container <container>")]
 		[Description("The azure storage container name for the baseline")]
 		public string? Container { get; init; }
+
+		[CommandOption("-e|--engine <engine>")]
+		[Description("The engine to use for monitoring")]
+		[DefaultValue(MonitoringEngineProvider.Event)]
+		public required string Engine { get; init; }
 	}
 }

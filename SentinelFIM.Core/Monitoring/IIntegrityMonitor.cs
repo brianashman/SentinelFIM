@@ -12,6 +12,7 @@ namespace SentinelFIM.Core.Monitoring.Baseline
 	// Monitor optionally exports alerts as they are generated.
 	public interface IIntegrityMonitor
 	{
+		public string Engine { get; }
 		event EventHandler<MonitoringStatus> StatusChanged;
 		IEnumerable<MonitoringAlert> Scan(BaselineContext baselineContext, CancellationToken cancellationToken); //Single Check
 		//intervalSeconds is used by polling-based monitors and ignored by
