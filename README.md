@@ -8,11 +8,103 @@ Rather than being designed as a single-purpose utility, SentinelFIM is built as 
 
 ---
 
-# Features
+## Quick Start
 
-## Integrity Monitoring
+Preview baseline creation file search:
+```bash
+sentinelfim baseline create <your-target-directory> --preview
+```
+
+Create a baseline (Format defaults to JSON):
+
+```bash
+sentinelfim baseline create <your-target-directory> \
+	--format json \
+	--output baseline.json \
+```
+
+Choose your preferred storage provider for baseline persistence (Local file system & azure blob storage currently supported). Configure the appropriate options:
+```bash
+Azure Blob Storage:
+sentinelfim baseline create <your-target-directory> \
+	--format <format> \
+	--output <baseline-file> \
+	--storage azure \
+	--storage-account <your-azure-storage-account> \
+	--storage-container <your-azure-storage-container> \
+```
+Monitor the baseline for changes:
+```bash
+sentinelfim baseline monitor <baseline-file> --path 
+```
+
+Command-line options and usage information can be found in the CLI help:
+```bash
+sentinelfim --help
+```
+
+Supported Providers
+
+Formats:
+- JSON
+- XML
+
+Hash Algorithms:
+- SHA-256
+- SHA-512
+
+Storage Providers:
+- Local File System
+- Azure Blob Storage
+
+---
+
+## Installation
+
+### Option 1: Download Release (Recommended)
+
+Download the latest release from the GitHub Releases page.
+
+Optionally use provided installation scripts to install SentinelFIM globally on your system.
+
+---
+
+### Option 2: Build From Source
+
+Note: Building from source requires .NET 11 SDK or later.
+
+Clone the repository:
+
+```bash
+git clone https://github.com/brianashman/SentinelFIM
+cd SentinelFIM
+```
+
+Publish the project using your preferred method:
+
+```bash
+
+SingleFile, self-contained executable:
+dotnet publish -c Release -r <runtime-id> --self-contained false -p:PublishSingleFile=true -o <your-output-directory>
+
+SingleFile, self-contained executable (Windows x64):
+dotnet publish -c Release -r <runtime-id> --self-contained true -p:PublishSingleFile=true -o <your-output-directory>
+```
+Run the published executable from your output directory:
+```bash
+cd <your-output-directory>
+./sentinelfim.exe
+```
+
+---
+
+## Features
+
+### Integrity Monitoring
 
 - Cryptographic file integrity verification
+- SHA-256 support
+- SHA-512 support
 - Baseline generation and persistence
 - Baseline comparison and validation
 - File modification detection
@@ -22,25 +114,28 @@ Rather than being designed as a single-purpose utility, SentinelFIM is built as 
 - Monitoring status events and lifecycle notifications
 - Cancellation-aware long-running monitoring operations
 
-## Baseline Management
+### Baseline Management
 
 - JSON baseline persistence
+- XML baseline persistence
 - Baseline document metadata support
 - Recursive and non-recursive baseline generation
 - Absolute path normalization
 - Baseline loading and validation
 
-## Architecture & Extensibility
+### Architecture & Extensibility
 
 - Layered architecture
 - Dependency injection throughout the application
 - Provider-based hashing architecture
+- Pluggable baseline serialization formats
+- Factory-based provider selection
 - Swappable monitoring implementations
 - Implementation-independent monitoring abstractions
 - Separation of presentation, application, domain, and infrastructure concerns
 - Cross-platform .NET architecture
 
-## Platform Support
+### Platform Support
 
 - Command-Line Interface (CLI)
 - Cross-platform architecture
@@ -48,35 +143,10 @@ Rather than being designed as a single-purpose utility, SentinelFIM is built as 
 
 ---
 
-# Architecture
+## Architecture
 
-<table>
+<img src="docs/Excalidraw/SentinelFIM_1.0.0_excalidraw.png" width="500">
 
-<tr>
-
-<td align="center">
-
-<img src="docs/Excalidraw/architecture.svg" width="500">
-
-<br>
-
-<b>Core Layout</b>
-
-</td>
-
-<td align="center">
-
-<img src="docs/Mermaid/SentinelFIMLayeredArchitecture.svg" width="500">
-
-<br>
-
-<b>Solution Architecture</b>
-
-</td>
-
-</tr>
-
-</table>
 
 The editable source for the Excalidraw diagram can be found in:
 
@@ -84,11 +154,6 @@ The editable source for the Excalidraw diagram can be found in:
 docs/Excalidraw/SentinelFIM.excalidraw
 ```
 
-The editable source for the Mermaid diagram can be found in:
-
-```text
-docs/Mermaid/SentinelFIMLayeredArchitecture.mmd
-```
 
 SentinelFIM follows a layered architecture that separates monitoring, hashing, persistence, reporting, and presentation concerns into independent components.
 
@@ -104,56 +169,33 @@ docs/architecture-overview.md
 
 ---
 
-# Current Capabilities
+## Planned Enhancements
 
-SentinelFIM currently supports:
-
-- Baseline generation
-- JSON baseline persistence and loading
-- Baseline metadata support
-- One-time integrity scans
-- Continuous integrity monitoring
-- Hash change detection
-- File size change detection
-- File deletion detection
-- Recursive directory scanning
-- Polling-based monitoring
-- Monitoring status notifications
-- Integration-tested monitoring workflows
-
----
-
-# Planned Enhancements
-
-## Cloud & Storage
-
-- Azure Blob Storage support
-- Azure-based baseline storage
+### Cloud & Storage
+- Additional baseline formats
+- Additional hash algorithms
 - Additional persistence providers
 - Encrypted baseline storage
 
-## Monitoring
+### Monitoring
 
 - In-memory monitoring mode
 - Event-driven monitoring implementations
 - Additional monitoring providers
 - Monitoring implementation factory
 
-## Reporting
+### Reporting
 
-- JSON report exporting
-- CSV report exporting
-- XML report exporting
 - Extensible export provider model
 
-## User Experience
+### User Experience
 
 - Desktop GUI
 - Enhanced monitoring views
 - Alert management improvements
 - Improved configuration management
 
-## Quality & Testing
+### Quality & Testing
 
 - CI/CD pipeline
 - Automated build validation
@@ -163,43 +205,17 @@ SentinelFIM currently supports:
 
 ---
 
-# Technical Highlights
+## Status
 
-- C#
-- .NET
-- Layered Architecture
-- Dependency Injection
-- Cryptographic Hash Verification
-- Integration Testing
-- Iterator-Based Monitoring Pipelines
-- Event-Driven Status Notifications
-- CancellationToken Support
-- Extensible Provider Model
-- Cross-Platform Development
-
----
-
-# Project Highlights
-
-- Cross-platform File Integrity Monitoring platform
-- Extensible provider-based architecture
-- Integration-tested monitoring workflows
-- Cryptographic file verification using SHA-256
-- Active development with 100+ commits approaching v1.0
-
----
-
-# Status
-
-**Version:** 0.9.0
+**Version:** 1.0.0
 
 SentinelFIM is an actively developed security and systems engineering project focused on file integrity monitoring, tamper detection, and extensible monitoring architectures.
 
-The current release focuses on delivering a complete command-line monitoring experience while future releases will expand cloud integration, monitoring capabilities, reporting options, automated testing coverage, and user interfaces.
+The current release focuses on delivering a complete command-line monitoring experience while future releases will expand monitoring capabilities, reporting options, automated testing coverage, and user interfaces.
 
 ---
 
-# Development Notes
+## Development Notes
 
 The architecture, application logic, and first-party source code for this project were designed and implemented manually.
 
@@ -211,7 +227,7 @@ All architectural decisions, implementations, testing strategies, and final code
 
 ---
 
-# Design Decisions
+## Design Decisions
 
 Detailed architectural decisions can be found in:
 
@@ -221,6 +237,6 @@ docs/design-decisions.md
 
 ---
 
-# License
+## License
 
 MIT License
