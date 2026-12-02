@@ -195,6 +195,7 @@ docs/architecture-overview.md
 
 - In-memory monitoring mode
 - Additional monitoring providers
+- Headless daemon/service execution
 
 ### Reporting
 
