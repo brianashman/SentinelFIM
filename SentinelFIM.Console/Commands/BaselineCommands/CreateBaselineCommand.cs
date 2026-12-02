@@ -15,8 +15,7 @@ using System.Xml.Schema;
 
 namespace SentinelFIM.Console.Commands.BaselineCommands
 {
-	//Reminder to fix preview command always enumerating recursively, even when the recursive option is not specified.
-	//Reminder to implement results display for baseline creation.
+	//Reminder to move preview logic to use case and add unit tests for preview.
 	public class CreateBaselineCommand: Command<CreateBaselineSettings>
 	{
 		private readonly CreateBaselineUseCase _baselineCreator;
@@ -28,7 +27,7 @@ namespace SentinelFIM.Console.Commands.BaselineCommands
 			_logger = logger;
 			_fileProvider = fileProvider;
 		}
-		private void DisplayEnumerationResults(IReadOnlyList<string> values, int count, string path)
+		private void DisplayEnumerationResults(IReadOnlyList<string> values, int count, string path, bool isRecursive)
 		{
 			var directoryCount = values
 				.Select(Path.GetDirectoryName)
@@ -51,7 +50,7 @@ namespace SentinelFIM.Console.Commands.BaselineCommands
 			AnsiConsole.WriteLine();
 			//Note to implement later
 
-			var directories = Directory.EnumerateDirectories(path, "*", SearchOption.AllDirectories);
+			var directories = Directory.EnumerateDirectories(path, "*", isRecursive ? SearchOption.AllDirectories : SearchOption.TopDirectoryOnly);
 			if (directories == null) return;
 
 			AnsiConsole.MarkupLine($"[bold yellow]Directory Tree:[/]");
@@ -65,7 +64,7 @@ namespace SentinelFIM.Console.Commands.BaselineCommands
 			AnsiConsole.Write(tree);
 
 		}
-		private void PreviewBaseline(string path)
+		private void PreviewBaseline(string path, bool isRecursive)
 		{
 			Stopwatch timer = new();
 			timer.Start();
@@ -80,7 +79,7 @@ namespace SentinelFIM.Console.Commands.BaselineCommands
 				.SpinnerStyle(Style.Parse("green"))
 				.Start("Enumerating files...", ctx =>
 				{
-					values = [.. _fileProvider.EnumeratePaths(path, EnumerationSearchOption.AllDirectories)];
+					values = [.. _fileProvider.EnumeratePaths(path, isRecursive ? EnumerationSearchOption.AllDirectories : EnumerationSearchOption.RootOnly)];
 					//Task.Delay(100).Wait(); // Add a small delay for testing purposes
 					ctx.Status("Done");
 					// Add a small delay for testing purposes
@@ -104,7 +103,7 @@ namespace SentinelFIM.Console.Commands.BaselineCommands
 			AnsiConsole.MarkupLine($"[green]Preview complete[/]");
 			AnsiConsole.WriteLine();
 
-			DisplayEnumerationResults(values, count, path);
+			DisplayEnumerationResults(values, count, path, isRecursive);
 			return;
 		}
 
@@ -276,7 +275,7 @@ namespace SentinelFIM.Console.Commands.BaselineCommands
 		}
 		public override int Execute(CommandContext context, CreateBaselineSettings settings, CancellationToken cancellationToken)
 		{
-			if (settings.Preview) PreviewBaseline(settings.Path);
+			if (settings.Preview) PreviewBaseline(settings.Path, settings.IsRecursive);
 			else CreateBaseline(settings, cancellationToken);
 			return 0;
 		}
