@@ -162,15 +162,15 @@ namespace SentinelFIM.Console.Commands.BaselineCommands
 			}
 
 
-			//Reminder to add additional supported formats as they are implemented. Currently only JSON is supported.
 			ValidationResult ValidateFormat()
 			{
 				string[] supportedFormats = 
 					[
-					"json",
+					OutputFormat.Json,
+					OutputFormat.XML,
 					];
 				var formatValid = supportedFormats.Contains(settings.Format, StringComparer.OrdinalIgnoreCase);
-				if (!formatValid) return ValidationResult.Error($"Invalid format specified: {settings.Format}. Only 'json' is currently supported.");
+				if (!formatValid) return ValidationResult.Error($"Invalid format specified: {settings.Format}. View 'sentinelfim info' for supported formats.");
 
 				return ValidationResult.Success();
 			}

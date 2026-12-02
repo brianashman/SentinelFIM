@@ -20,14 +20,16 @@ namespace SentinelFIM.Application.Monitoring
 
 		public IEnumerable<MonitoringAlert> CheckBaseline(string baselinePath, string storageProvider, string engine, StorageProviderOptions? options, CancellationToken cancellationToken)
 		{
-			var baselineDocument = _baselineLoader.LoadBaseline(baselinePath, storageProvider, options);
+			var extension = Path.GetExtension(baselinePath).TrimStart('.').ToLower();
+			var baselineDocument = _baselineLoader.LoadBaseline(baselinePath, storageProvider, extension, options);
 			var monitor = _integrityMonitorFactory.Create(engine);
 			monitor.StatusChanged += ForwardStatusChanged;
 			return monitor.Scan(new BaselineContext(baselinePath, baselineDocument), cancellationToken);
 		}
 		public IEnumerable<MonitoringAlert> MonitorBaseline(string baselinePath, string storageProvider, string engine, StorageProviderOptions? options, int? intervalSeconds, CancellationToken cancellationToken)
 		{
-			var baselineDocument = _baselineLoader.LoadBaseline(baselinePath, storageProvider, options);
+			var extension = Path.GetExtension(baselinePath).TrimStart('.').ToLower();
+			var baselineDocument = _baselineLoader.LoadBaseline(baselinePath, storageProvider, extension, options);
 			var monitor = _integrityMonitorFactory.Create(engine);
 			monitor.StatusChanged += ForwardStatusChanged;
 			return monitor.Monitor(new BaselineContext(baselinePath, baselineDocument), intervalSeconds, cancellationToken);

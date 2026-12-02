@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.Logging;
 using SentinelFIM.Core.Baseline;
 using SentinelFIM.Core.Baseline.Models;
+using SentinelFIM.Core.Baseline.Serialize;
 using SentinelFIM.Core.Baseline.Storage;
 using System;
 using System.Collections.Generic;
@@ -10,20 +11,20 @@ namespace SentinelFIM.Application.Baseline
 {
 	public class BaselineLoader
 	{
-		private readonly IBaselineDeserializer _baselineDeserializer;
+		private readonly IBaselineDeserializerFactory _baselineDeserializerFactory;
 		private readonly ILogger<BaselineLoader> _logger;
 		private readonly IBaselineStorageProviderFactory _baselineStorageProviderFactory;
-		public BaselineLoader(IBaselineDeserializer baselineDeserializer, ILogger<BaselineLoader> logger, IBaselineStorageProviderFactory baselineStorageProviderFactory)
+		public BaselineLoader(IBaselineDeserializerFactory baselineDeserializerFactory, ILogger<BaselineLoader> logger, IBaselineStorageProviderFactory baselineStorageProviderFactory)
 		{
-			_baselineDeserializer = baselineDeserializer;
+			_baselineDeserializerFactory = baselineDeserializerFactory;
 			_logger = logger;
 			_baselineStorageProviderFactory = baselineStorageProviderFactory;
 		}
 
-		public BaselineDocument LoadBaseline(string path, string storageProvider, StorageProviderOptions? options)
+		public BaselineDocument LoadBaseline(string path, string storageProvider, string format, StorageProviderOptions? options)
 		{
 			using var stream = _baselineStorageProviderFactory.Create(storageProvider).Load(path, options);
-			return _baselineDeserializer.Deserialize(stream);	
+			return _baselineDeserializerFactory.Create(format).Deserialize(stream);	
 		}
 	}
 }

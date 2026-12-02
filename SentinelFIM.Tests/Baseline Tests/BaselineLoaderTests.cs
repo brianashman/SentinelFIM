@@ -1,8 +1,10 @@
 ﻿using Microsoft.Extensions.Logging;
 using Moq;
 using SentinelFIM.Application.Baseline;
+using SentinelFIM.Core.Baseline;
 using SentinelFIM.Core.Baseline.Storage;
 using SentinelFIM.Core.Identifiers;
+using SentinelFIM.Infrastructure.Baseline.Format;
 using SentinelFIM.Infrastructure.Baseline.Storage;
 using SentinelFIM.Infrastructure.Baseline.Store.Json;
 using SentinelFIM.Tests.Shared;
@@ -35,7 +37,7 @@ namespace SentinelFIM.Tests.Baseline_Tests
 
 			_baselineDeserializer = new JsonBaselineDeserializer(_baselineDeserializerLogger.Object);
 
-			_baselineLoader = new BaselineLoader(_baselineDeserializer, _logger.Object, _baselineStorageProviderFactory);
+			_baselineLoader = new BaselineLoader(new BaselineDeserializerFactory(new List<IBaselineDeserializer> { _baselineDeserializer }), _logger.Object, _baselineStorageProviderFactory);
 		}
 
 
@@ -48,7 +50,7 @@ namespace SentinelFIM.Tests.Baseline_Tests
 				testDirectoryPath = FileSystemTestUtilities.CreateRandomTestDirectory();
 				var nonExistentBaselineFilePath = Path.Combine(testDirectoryPath, "nonexistent_baseline.yml");
 
-				Assert.Throws<FileNotFoundException>(() => _baselineLoader.LoadBaseline(nonExistentBaselineFilePath, StorageProvider.Local, null));
+				Assert.Throws<FileNotFoundException>(() => _baselineLoader.LoadBaseline(nonExistentBaselineFilePath, StorageProvider.Local, OutputFormat.Json, null));
 			}
 			finally
 			{
@@ -66,7 +68,7 @@ namespace SentinelFIM.Tests.Baseline_Tests
 				var invalidBaselineFilePath = Path.Combine(testDirectoryPath, "invalid_baseline.txt");
 				File.WriteAllText(invalidBaselineFilePath, "This is not a valid baseline file.");
 
-				Assert.Throws<JsonException>(() => _baselineLoader.LoadBaseline(invalidBaselineFilePath, StorageProvider.Local, null));
+				Assert.Throws<JsonException>(() => _baselineLoader.LoadBaseline(invalidBaselineFilePath, StorageProvider.Local, OutputFormat.Json, null));
 			}
 			finally
 			{
@@ -83,7 +85,7 @@ namespace SentinelFIM.Tests.Baseline_Tests
 				var emptyBaselineFilePath = Path.Combine(testDirectoryPath, "empty_baseline.txt");
 				File.WriteAllText(emptyBaselineFilePath, string.Empty);
 
-				Assert.Throws<JsonException>(() => _baselineLoader.LoadBaseline(emptyBaselineFilePath, StorageProvider.Local, null));
+				Assert.Throws<JsonException>(() => _baselineLoader.LoadBaseline(emptyBaselineFilePath, StorageProvider.Local, OutputFormat.Json, null));
 			}
 			finally
 			{

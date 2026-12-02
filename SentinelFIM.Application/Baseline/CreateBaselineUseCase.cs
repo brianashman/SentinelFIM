@@ -3,6 +3,7 @@ using SentinelFIM.Core.Baseline;
 using SentinelFIM.Core.Baseline.Format;
 using SentinelFIM.Core.Baseline.Models;
 using SentinelFIM.Core.Baseline.Models.Baseline;
+using SentinelFIM.Core.Baseline.Serialize;
 using SentinelFIM.Core.Baseline.Storage;
 using SentinelFIM.Infrastructure.Baseline.Creator;
 using System;
@@ -15,12 +16,12 @@ namespace SentinelFIM.Application.Baseline
 {
 	public class CreateBaselineUseCase(
 		ILogger<CreateBaselineUseCase> logger,
-		IBaselineSerializer baselineSerializer,
+		IBaselineSerializerFactory baselineSerializerFactory,
 		IBaselineStorageProviderFactory baselineStorageProviderFactory,
 		BaselineCreator baselineCreator)
 	{
 		private readonly ILogger<CreateBaselineUseCase> _logger = logger;
-		private readonly IBaselineSerializer _baselineSerializer = baselineSerializer;
+		private readonly IBaselineSerializerFactory _baselineSerializerFactory = baselineSerializerFactory;
 		private readonly IBaselineStorageProviderFactory _baselineStorageProviderFactory = baselineStorageProviderFactory;
 		private readonly BaselineCreator _baselineCreator = baselineCreator;
 
@@ -56,7 +57,7 @@ namespace SentinelFIM.Application.Baseline
 				);
 				BaselineDocument document = new BaselineDocument(metadata, baseline.AsReadOnly());
 
-				using var stream = _baselineSerializer.Serialize(document);
+				using var stream = _baselineSerializerFactory.Create(options.Format).Serialize(document);
 				fileSize = stream.Length;
 				_baselineStorageProviderFactory.Create(options.StorageProvider)
 					.Save(outputDestination, stream, options.StorageOptions);

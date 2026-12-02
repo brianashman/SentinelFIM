@@ -8,8 +8,10 @@ using SentinelFIM.Core.Identifiers;
 using SentinelFIM.Infrastructure.Baseline.Creator;
 using SentinelFIM.Infrastructure.Baseline.Storage;
 using SentinelFIM.Infrastructure.Baseline.Store.Json;
+using SentinelFIM.Infrastructure.Baseline.Format;
 using SentinelFIM.Infrastructure.Files;
 using SentinelFIM.Infrastructure.Hashing;
+using SentinelFIM.Core.Baseline.Format;
 
 namespace SentinelFIM.Tests.Shared
 {
@@ -33,7 +35,10 @@ namespace SentinelFIM.Tests.Shared
 		private static readonly HashProviderFactory _hashProviderFactory = new HashProviderFactory(new List<IHashProvider> { _hashProvider });
 		private static readonly FileSystemProvider _fileSystemProvider = new FileSystemProvider(_loggerFSMock.Object);
 		private static readonly BaselineCreator _baselineCreator = new BaselineCreator(_loggerCreatorMock.Object, _fileSystemProvider, _hashProviderFactory);
-		private static readonly JsonBaselineSerializer _baselineSerializer = new JsonBaselineSerializer(_loggerWriterMock.Object);
+		private static readonly BaselineSerializerFactory _baselineSerializerFactory = new BaselineSerializerFactory(new List<IBaselineSerializer>
+		{
+			new JsonBaselineSerializer(_loggerWriterMock.Object)
+		});
 		private static readonly JsonBaselineDeserializer _baselineDeserializer = new JsonBaselineDeserializer(_loggerDeserializerMock.Object);
 		private static readonly BaselineStorageProviderFactory _baselineStorageProviderFactory = new BaselineStorageProviderFactory(
 			new List<IBaselineStorageProvider>
@@ -45,7 +50,7 @@ namespace SentinelFIM.Tests.Shared
 		// Composition of the CreateBaselineUseCase for testing purposes
 		private static readonly CreateBaselineUseCase _baselineUsecase = new CreateBaselineUseCase(
 			_loggerUseCaseMock.Object,
-			_baselineSerializer,
+			_baselineSerializerFactory,
 			_baselineStorageProviderFactory,
 			_baselineCreator
 		);

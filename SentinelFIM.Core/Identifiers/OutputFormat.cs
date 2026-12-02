@@ -8,6 +8,7 @@ namespace SentinelFIM.Core.Identifiers
 	{
 		public const string Console = "console";
 		public const string Json = "json";
+		public const string XML = "xml";
 		public const string Text = "text";
 		public const string CSV = "csv";
 	}

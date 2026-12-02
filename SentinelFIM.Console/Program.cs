@@ -6,11 +6,14 @@ using SentinelFIM.Application.Monitoring;
 using SentinelFIM.Console.Commands.BaselineCommands;
 using SentinelFIM.Core.Baseline;
 using SentinelFIM.Core.Baseline.Format;
+using SentinelFIM.Core.Baseline.Serialize;
 using SentinelFIM.Core.Baseline.Storage;
 using SentinelFIM.Core.Hashing;
 using SentinelFIM.Core.Monitoring;
 using SentinelFIM.Core.Monitoring.Baseline;
 using SentinelFIM.Infrastructure.Baseline.Creator;
+using SentinelFIM.Infrastructure.Baseline.Format;
+using SentinelFIM.Infrastructure.Baseline.Format.Xml;
 using SentinelFIM.Infrastructure.Baseline.Storage;
 using SentinelFIM.Infrastructure.Baseline.Store.Json;
 using SentinelFIM.Infrastructure.Hashing;
@@ -35,10 +38,17 @@ builder.Services.AddSingleton<IHashProvider, SHA512HashProvider>();
 builder.Services.AddSingleton<IHashProvider, SHA1HashProvider>();
 builder.Services.AddSingleton<IHashProvider, MD5HashProvider>();
 
-//Baseline Format Services
+//Json Baseline Format Services
 builder.Services.AddSingleton<IBaselineDeserializer, JsonBaselineDeserializer>();
 builder.Services.AddSingleton<IBaselineSerializer, JsonBaselineSerializer>();
-builder.Services.AddSingleton<ICompositeBaseline, JsonBaselineComposite>();
+
+//Xml Baseline Format Services
+builder.Services.AddSingleton<IBaselineDeserializer, XmlBaselineDeserializer>();
+builder.Services.AddSingleton<IBaselineSerializer, XmlBaselineSerializer>();
+
+//Baseline Format Factories
+builder.Services.AddSingleton<IBaselineSerializerFactory, BaselineSerializerFactory>();
+builder.Services.AddSingleton<IBaselineDeserializerFactory, BaselineDeserializerFactory>();
 
 //Baseline Application Services
 builder.Services.AddSingleton<BaselineCreator>();
