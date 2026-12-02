@@ -6,7 +6,7 @@ using SentinelFIM.Core.Hashing;
 using SentinelFIM.Infrastructure.Baseline.Creator;
 using SentinelFIM.Tests.Shared;
 
-namespace SentinelFIM.Tests
+namespace SentinelFIM.Tests.Baseline_Tests
 {
 	public class BaselineCreatorTests : IDisposable
 	{

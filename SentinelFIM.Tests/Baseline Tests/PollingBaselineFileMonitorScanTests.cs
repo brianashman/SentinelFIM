@@ -11,7 +11,7 @@ using SentinelFIM.Tests.Models;
 using SentinelFIM.Tests.Shared;
 using System.Text.Json;
 
-namespace SentinelFIM.Tests
+namespace SentinelFIM.Tests.Baseline_Tests
 {
 	public class PollingBaselineFileMonitorScanTests
 	{

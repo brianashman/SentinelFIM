@@ -23,6 +23,10 @@ namespace SentinelFIM.Infrastructure.Baseline.Store.Json
 		
 		public Stream Serialize(BaselineDocument baselineDocument)
 		{
+			if (baselineDocument is null)
+			{
+				throw new ArgumentNullException(nameof(baselineDocument));
+			}
 			try
 			{
 				// Create a memory stream to hold the serialized JSON data without disposal

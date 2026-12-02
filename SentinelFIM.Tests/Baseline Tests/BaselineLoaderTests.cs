@@ -11,7 +11,7 @@ using System.Collections.Generic;
 using System.Text;
 using System.Text.Json;
 
-namespace SentinelFIM.Tests
+namespace SentinelFIM.Tests.Baseline_Tests
 {
 	public class BaselineLoaderTests
 	{

@@ -10,7 +10,8 @@ using SentinelFIM.Tests.Models;
 using SentinelFIM.Tests.Shared;
 using System.Diagnostics;
 
-namespace SentinelFIM.Tests
+
+namespace SentinelFIM.Tests.Baseline_Tests
 {
 	// Monitor integration tests contain duplicated setup logic.
 	// Consider extracting common setup if additional monitor tests are added.

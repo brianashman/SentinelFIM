@@ -4,7 +4,7 @@ using SentinelFIM.Core.Models;
 using SentinelFIM.Infrastructure.Files;
 using System.Diagnostics;
 using SentinelFIM.Tests.Shared;
-namespace SentinelFIM.Tests
+namespace SentinelFIM.Tests.Baseline_Tests
 {
 	public class FilesystemProviderTests
 	{
