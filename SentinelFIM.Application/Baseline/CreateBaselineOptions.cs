@@ -5,6 +5,6 @@ using System.Text;
 
 namespace SentinelFIM.Application.Baseline
 {
-	public record CreateBaselineOptions(string DirectoryPath, string OutputPath, string Format,
+	public record CreateBaselineOptions(string DirectoryPath, string OutputPath, string Format, string Algorithm,
 			bool IsRecursive, string StorageProvider, StorageProviderOptions? StorageOptions);
 }

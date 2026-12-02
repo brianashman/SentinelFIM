@@ -25,8 +25,13 @@ builder.Logging.ClearProviders();
 #region Services
 //Infrastructure & Core Services
 
-//Hashing Services
+//Hashing Services and Factory
+builder.Services.AddSingleton<IHashProviderFactory, HashProviderFactory>();
 builder.Services.AddSingleton<IHashProvider, SHA256HashProvider>();
+builder.Services.AddSingleton<IHashProvider, SHA384HashProvider>();
+builder.Services.AddSingleton<IHashProvider, SHA512HashProvider>();
+builder.Services.AddSingleton<IHashProvider, SHA1HashProvider>();
+builder.Services.AddSingleton<IHashProvider, MD5HashProvider>();
 
 //Baseline Format Services
 builder.Services.AddSingleton<IBaselineDeserializer, JsonBaselineDeserializer>();
@@ -66,17 +71,18 @@ var app = new CommandApp(registrar);
 app.Configure(config =>
 {
 	config.CaseSensitivity(CaseSensitivity.None);
-	config.SetApplicationVersion("0.9.0");
+	config.SetApplicationVersion("1.0.0");
 	config.SetApplicationName("sentinelfim");
 
 	config.AddBranch("baseline", baseline =>
 	{
 		baseline.AddCommand<CreateBaselineCommand>("create")
 			.WithDescription("Creates a baseline of the specified path")
-			.WithExample("baseline create --Path", "C:\\path\\to\\scan",  "--output C:\\path\\to\\output.json", "--recursive");
+			.WithExample("baseline create", "C:\\path\\to\\scan",  "--output C:\\path\\to\\output.json", "--recursive");
 		baseline.AddCommand<MonitorBaselineCommand>("monitor")
 			.WithDescription("Monitors the specified baseline file for changes")
 			.WithExample("monitor", "C:\\path\\to\\baseline.json");
+		
 	});
 });
 

@@ -35,14 +35,14 @@ namespace SentinelFIM.Infrastructure.Monitoring.Baseline
 	{
 		private readonly ILogger<PollingBaselineFileMonitor> _logger;
 		private readonly Dictionary<string, BaselineEntry> _inMemoryBaseline;
-		private readonly IHashProvider _hashProvider;
+		private readonly IHashProviderFactory _hashProviderFactory;
 		private BaselineContext? _cachedContext;
 		public event EventHandler<MonitoringStatus>? StatusChanged;
 
-		public PollingBaselineFileMonitor(ILogger<PollingBaselineFileMonitor> logger, IHashProvider hashProvider)
+		public PollingBaselineFileMonitor(ILogger<PollingBaselineFileMonitor> logger, IHashProviderFactory hashProviderFactory)
 		{
 			_logger = logger;
-			_hashProvider = hashProvider;
+			_hashProviderFactory = hashProviderFactory;
 			_inMemoryBaseline = new Dictionary<string, BaselineEntry>();
 		}
 		private void LoadBaselineIntoMemory(BaselineContext context)
@@ -85,7 +85,7 @@ namespace SentinelFIM.Infrastructure.Monitoring.Baseline
 				var fileHash = string.Empty;
 				using (stream)
 				{
-					fileHash = _hashProvider.ComputeHash(stream);
+					fileHash = _hashProviderFactory.Create(baseline.Algorithm).ComputeHash(stream);
 				}
 				var baselineHash = baseline.Hash;
 

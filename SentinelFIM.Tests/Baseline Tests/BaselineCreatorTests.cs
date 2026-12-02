@@ -12,7 +12,7 @@ namespace SentinelFIM.Tests.Baseline_Tests
 	{
 		private readonly BaselineCreator _baselineCreator;
 		private readonly Mock<IFileProvider> _fileProviderMock;
-		private readonly Mock<IHashProvider> _hashProviderMock;
+		private readonly Mock<IHashProviderFactory> _hashProviderFactoryMock;
 		private readonly Mock<ILogger<BaselineCreator>> _loggerMock;
 
 		private readonly TimeSpan _timeout = TimeSpan.FromSeconds(10);
@@ -25,15 +25,15 @@ namespace SentinelFIM.Tests.Baseline_Tests
 		{			
 			_fileProviderMock.Setup(fp => fp.EnumeratePaths(_testDirectoryPath, It.IsAny<string>())).Returns(_testPaths);
 
-			_hashProviderMock.Setup(h => h.Algorithm).Returns(_testHashAlgorithm);
-			_hashProviderMock.Setup(h => h.ComputeHash(It.IsAny<Stream>())).Returns(_testHashValue);
+			_hashProviderFactoryMock.Setup(h => h.Create(_testHashAlgorithm).Algorithm).Returns(_testHashAlgorithm);
+			_hashProviderFactoryMock.Setup(h => h.Create(_testHashAlgorithm).ComputeHash(It.IsAny<Stream>())).Returns(_testHashValue);
 		}
 		
 		public BaselineCreatorTests()
 		{
 			_loggerMock = new Mock<ILogger<BaselineCreator>>();
 			_fileProviderMock = new Mock<IFileProvider>();
-			_hashProviderMock = new Mock<IHashProvider>();
+			_hashProviderFactoryMock = new Mock<IHashProviderFactory>();
 			
 			string[] testFiles = ["file1.txt", "file2.txt", "file3.txt"];
 			_testDirectoryPath = FileSystemTestUtilities.CreateRandomTestDirectoryWithFiles(testFiles);
@@ -41,7 +41,7 @@ namespace SentinelFIM.Tests.Baseline_Tests
 			
 			Setup();
 
-			_baselineCreator = new BaselineCreator(_loggerMock.Object, _fileProviderMock.Object, _hashProviderMock.Object);
+			_baselineCreator = new BaselineCreator(_loggerMock.Object, _fileProviderMock.Object, _hashProviderFactoryMock.Object);
 		}
 
 
@@ -52,7 +52,7 @@ namespace SentinelFIM.Tests.Baseline_Tests
 
 			var fileName = "file1.txt";
 			var targetPath = Path.Combine(_testDirectoryPath, fileName);
-			BaselineEntry result = _baselineCreator.CreateBaseline(targetPath, isRecursive: false, cts.Token).First();
+			BaselineEntry result = _baselineCreator.CreateBaseline(targetPath, _testHashAlgorithm, isRecursive: false, cts.Token).First();
 
 			Assert.Equal(_testHashValue, result.Hash);
 			Assert.Equal(_testHashAlgorithm, result.Algorithm);
@@ -69,7 +69,7 @@ namespace SentinelFIM.Tests.Baseline_Tests
 		{
 			using var cts = new CancellationTokenSource(_timeout);
 
-			var results = _baselineCreator.CreateBaseline(_testDirectoryPath, false, cts.Token).ToList();
+			var results = _baselineCreator.CreateBaseline(_testDirectoryPath, _testHashAlgorithm, false, cts.Token).ToList();
 			Assert.Equal(_testPaths.Count, results.Count);
 			foreach (var result in results)
 			{
@@ -92,7 +92,7 @@ namespace SentinelFIM.Tests.Baseline_Tests
 
 			_testPaths.UnionWith(FileSystemTestUtilities.CreateExpectedPaths(subDirectoryPath, "test1.txt", "test2.txt", "test3.txt"));
 
-			var results = _baselineCreator.CreateBaseline(_testDirectoryPath, true, cts.Token).ToList();
+			var results = _baselineCreator.CreateBaseline(_testDirectoryPath, _testHashAlgorithm, true, cts.Token).ToList();
 
 			Assert.Equal(_testPaths.Count, results.Count);
 			foreach (var result in results)

@@ -10,19 +10,21 @@ namespace SentinelFIM.Infrastructure.Baseline.Creator
 	{
 		private readonly ILogger<BaselineCreator> _logger;
 		private readonly IFileProvider _fileProvider;
-		private readonly IHashProvider _hashProvider;
-		public BaselineCreator(ILogger<BaselineCreator> logger, IFileProvider fileProvider, IHashProvider hashProvider)
+		private readonly IHashProviderFactory _hashProviderFactory;
+		public BaselineCreator(ILogger<BaselineCreator> logger, IFileProvider fileProvider, IHashProviderFactory hashProviderFactory)
 		{
 			_logger = logger;
 			_fileProvider = fileProvider;
-			_hashProvider = hashProvider;
+			_hashProviderFactory = hashProviderFactory;
 		}
-		public IEnumerable<BaselineEntry> CreateBaseline(string path, bool isRecursive, CancellationToken cancellationToken)
+		public IEnumerable<BaselineEntry> CreateBaseline(string path, string algorithm, bool isRecursive, 
+			CancellationToken cancellationToken)
 		{
-			if(File.Exists(path))
+			var _hashProvider = _hashProviderFactory.Create(algorithm);
+			if (File.Exists(path))
 			{
 				_logger.LogInformation("Creating baseline for file: {path}", path);
-				yield return CreateBaselineEntry(path);
+				yield return CreateBaselineEntry(path, _hashProvider);
 				yield break;
 			}
 
@@ -38,12 +40,13 @@ namespace SentinelFIM.Infrastructure.Baseline.Creator
 			foreach (var file in files)
 			{
 				cancellationToken.ThrowIfCancellationRequested();
-				yield return CreateBaselineEntry(file);
+				yield return CreateBaselineEntry(file, _hashProvider);
 			}
 		}
 
-		private BaselineEntry CreateBaselineEntry(string path)
+		private BaselineEntry CreateBaselineEntry(string path, IHashProvider hashProvider)
 		{
+
 			FileInfo info = new(path);
 
 			if(!info.Exists) throw new FileNotFoundException("File not found: " + path);
@@ -53,9 +56,9 @@ namespace SentinelFIM.Infrastructure.Baseline.Creator
 			{
 				FileName = info.Name,
 				Path = Path.GetFullPath(path),
-				Algorithm = _hashProvider.Algorithm,
+				Algorithm = hashProvider.Algorithm,
 				FileSize = info.Length,
-				Hash = _hashProvider.ComputeHash(stream)
+				Hash = hashProvider.ComputeHash(stream)
 			};
 		}
 	}

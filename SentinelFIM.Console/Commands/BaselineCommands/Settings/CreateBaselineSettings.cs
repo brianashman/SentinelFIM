@@ -26,10 +26,10 @@ namespace SentinelFIM.Console.Commands.BaselineCommands.Settings
 		/// Reminder to add factory logic for runtime injection
 		/// Removed because only one IHashProvider
 		/// </summary>
-		//[CommandOption("-a|--algorithm <algorithm>")]
-		//[Description("The algorithm to use for creating the baseline")]
-		//[DefaultValue(DefaultAlgorithm)]
-		//public string Algorithm { get; init; }
+		[CommandOption("-a|--algorithm <algorithm>")]
+		[Description("The algorithm to use for creating the baseline")]
+		[DefaultValue(AlgorithmType.SHA256)]
+		public required string Algorithm { get; init; }
 
 		[CommandOption("-o|--output <outputFile>")]
 		[Description("The file to save the baseline to")]

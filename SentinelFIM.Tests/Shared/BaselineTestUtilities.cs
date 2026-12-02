@@ -3,6 +3,7 @@ using Moq;
 using SentinelFIM.Application.Baseline;
 using SentinelFIM.Core.Baseline.Models;
 using SentinelFIM.Core.Baseline.Storage;
+using SentinelFIM.Core.Hashing;
 using SentinelFIM.Core.Identifiers;
 using SentinelFIM.Infrastructure.Baseline.Creator;
 using SentinelFIM.Infrastructure.Baseline.Storage;
@@ -29,8 +30,9 @@ namespace SentinelFIM.Tests.Shared
 
 		//Composition of dependencies for testing purposes
 		private static readonly SHA256HashProvider _hashProvider = new SHA256HashProvider();
+		private static readonly HashProviderFactory _hashProviderFactory = new HashProviderFactory(new List<IHashProvider> { _hashProvider });
 		private static readonly FileSystemProvider _fileSystemProvider = new FileSystemProvider(_loggerFSMock.Object);
-		private static readonly BaselineCreator _baselineCreator = new BaselineCreator(_loggerCreatorMock.Object, _fileSystemProvider, _hashProvider);
+		private static readonly BaselineCreator _baselineCreator = new BaselineCreator(_loggerCreatorMock.Object, _fileSystemProvider, _hashProviderFactory);
 		private static readonly JsonBaselineSerializer _baselineSerializer = new JsonBaselineSerializer(_loggerWriterMock.Object);
 		private static readonly JsonBaselineDeserializer _baselineDeserializer = new JsonBaselineDeserializer(_loggerDeserializerMock.Object);
 		private static readonly BaselineStorageProviderFactory _baselineStorageProviderFactory = new BaselineStorageProviderFactory(
@@ -61,6 +63,7 @@ namespace SentinelFIM.Tests.Shared
 			var options = new CreateBaselineOptions(
 				DirectoryPath: path,
 				OutputPath: outputPath,
+				Algorithm: AlgorithmType.SHA256,
 				Format: OutputFormat.Json,
 				IsRecursive: false,
 				StorageProvider: StorageProvider.Local,
@@ -79,6 +82,7 @@ namespace SentinelFIM.Tests.Shared
 			var options = new CreateBaselineOptions(
 				DirectoryPath: path,
 				OutputPath: outputPath,
+				Algorithm: AlgorithmType.SHA256,
 				Format: OutputFormat.Json,
 				IsRecursive: true,
 				StorageProvider: StorageProvider.Local,

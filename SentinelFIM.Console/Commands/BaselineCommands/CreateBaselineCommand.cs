@@ -175,6 +175,31 @@ namespace SentinelFIM.Console.Commands.BaselineCommands
 				return ValidationResult.Success();
 			}
 
+			ValidationResult ValidateOtherIdentifiers()
+			{
+				switch (settings.Algorithm)
+				{
+					case AlgorithmType.SHA256:
+						break;
+					case AlgorithmType.SHA512:
+						break;
+					case AlgorithmType.SHA384:
+						break;
+					case AlgorithmType.SHA1:
+						AnsiConsole.MarkupLine($"[yellow]SHA1 is deprecated and insecure it is recommended to use stronger algorithms like SHA256 or SHA512.[/]");
+						AnsiConsole.WriteLine();
+						break;
+					case AlgorithmType.MD5:
+						AnsiConsole.MarkupLine($"[yellow]MD5 is deprecated and insecure it is recommended to use stronger algorithms like SHA256 or SHA512.[/]");
+						AnsiConsole.WriteLine();
+						break;
+					default:
+						return ValidationResult.Error($"Invalid hash algorithm specified: {settings.Algorithm}. Run 'sentinelfim info' for all supported algorithms.");
+				}
+
+				return ValidationResult.Success();
+			}
+
 
 			//Return on the first error instead of accumulating.
 			var storageResult = ValidateStorage();
@@ -188,6 +213,9 @@ namespace SentinelFIM.Console.Commands.BaselineCommands
 			
 			var previewResult = ValidatePreviewMode();
 			if (!previewResult.Successful) return previewResult;
+
+			var otherIdentifiersResult = ValidateOtherIdentifiers();
+			if (!otherIdentifiersResult.Successful) return otherIdentifiersResult;
 
 			return ValidationResult.Success();
 		}
@@ -208,6 +236,7 @@ namespace SentinelFIM.Console.Commands.BaselineCommands
 							DirectoryPath: settings.Path,
 							OutputPath: settings.OutputFile,
 							Format: settings.Format,
+							Algorithm: settings.Algorithm,
 							IsRecursive: settings.IsRecursive,
 							StorageProvider: settings.Storage,
 							null);
@@ -220,6 +249,7 @@ namespace SentinelFIM.Console.Commands.BaselineCommands
 							DirectoryPath: settings.Path,
 							OutputPath: settings.OutputFile,
 							Format: settings.Format,
+							Algorithm: settings.Algorithm,
 							IsRecursive: settings.IsRecursive,
 							StorageProvider: settings.Storage,
 							new AzureBlobProviderOptions

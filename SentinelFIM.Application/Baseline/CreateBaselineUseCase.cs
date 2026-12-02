@@ -37,7 +37,7 @@ namespace SentinelFIM.Application.Baseline
 
 			string outputDestination = Path.GetFullPath(outputFileInstance);
 			List<BaselineEntry> baseline = [];
-			baseline.AddRange(_baselineCreator.CreateBaseline(options.DirectoryPath, options.IsRecursive, cancellationToken));
+			baseline.AddRange(_baselineCreator.CreateBaseline(options.DirectoryPath, options.Algorithm, options.IsRecursive, cancellationToken));
 
 			try
 			{
