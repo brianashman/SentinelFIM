@@ -1,6 +1,5 @@
 ﻿using Microsoft.Extensions.Logging;
 using Moq;
-using SentinelFIM.Core.Baseline;
 using SentinelFIM.Core.Hashing;
 using SentinelFIM.Core.Monitoring.Models;
 using SentinelFIM.Infrastructure.Baseline.Store.Json;
@@ -8,7 +7,6 @@ using SentinelFIM.Infrastructure.Hashing;
 using SentinelFIM.Infrastructure.Monitoring.Baseline;
 using SentinelFIM.Tests.Models;
 using SentinelFIM.Tests.Shared;
-using System.Diagnostics;
 
 
 namespace SentinelFIM.Tests.Baseline_Tests

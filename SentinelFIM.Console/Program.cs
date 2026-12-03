@@ -20,16 +20,23 @@ using SentinelFIM.Infrastructure.Hashing;
 using SentinelFIM.Infrastructure.Monitoring;
 using SentinelFIM.Infrastructure.Monitoring.Baseline;
 using Spectre.Console.Cli;
-
+using Serilog;
 
 var builder = Host.CreateApplicationBuilder(args);
 
-//builder.Services.AddLogging();
 builder.Logging.ClearProviders();
+
+Log.Logger = new LoggerConfiguration()
+	.MinimumLevel.Information()
+	.WriteTo.File("logs/sentinelfim-.log", 
+	rollingInterval: RollingInterval.Day,
+	retainedFileCountLimit: 30)
+	.CreateLogger();
+
 
 #region Services
 //Infrastructure & Core Services
-
+builder.Services.AddSerilog(Log.Logger);
 //Hashing Services and Factory
 builder.Services.AddSingleton<IHashProviderFactory, HashProviderFactory>();
 builder.Services.AddSingleton<IHashProvider, SHA256HashProvider>();
