@@ -92,12 +92,11 @@ cd SentinelFIM
 Publish the project using your preferred method:
 
 ```bash
+Framework-dependent single-file executable:
+dotnet publish -c Release -r <runtime-id> --self-contained false -p:PublishSingleFile=true
 
-SingleFile, self-contained executable:
-dotnet publish -c Release -r <runtime-id> --self-contained false -p:PublishSingleFile=true -o <your-output-directory>
-
-SingleFile, self-contained executable (Windows x64):
-dotnet publish -c Release -r <runtime-id> --self-contained true -p:PublishSingleFile=true -o <your-output-directory>
+Self-contained single-file executable:
+dotnet publish -c Release -r <runtime-id> --self-contained true -p:PublishSingleFile=true
 ```
 Run the published executable from your output directory:
 ```bash
@@ -229,12 +228,13 @@ SentinelFIM is an actively developed security and systems engineering project fo
 
 Current Release Highlights
 
-• Event-driven file integrity monitoring
-• Polling-based monitoring
-• JSON and XML baseline formats
-• Azure Blob Storage integration
-• Multiple cryptographic hash algorithms
-• Extensible provider-based architecture
+- Event-driven file integrity monitoring
+- Polling-based monitoring
+- JSON and XML baseline formats
+- Azure Blob Storage integration
+- Cross-platform CI validation (Windows, Linux, macOS)
+- Multiple cryptographic hash algorithms
+- Extensible provider-based architecture
 
 
 ---
