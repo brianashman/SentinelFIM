@@ -161,7 +161,7 @@ cd <your-output-directory>
 
 ## Architecture
 
-<img src="docs/Excalidraw/SentinelFIM_1.0.0_excalidraw.png" width="500">
+![SentinelFIM Architecture](docs/Excalidraw/SentinelFIM_1.0.0_excalidraw.png)
 
 
 The editable source for the Excalidraw diagram can be found in:
