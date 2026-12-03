@@ -1,3 +1,6 @@
+![Build](https://github.com/brianashman/SentinelFIM/actions/workflows/dotnet.yml/badge.svg)
+![License](https://img.shields.io/github/license/brianashman/SentinelFIM)
+![.NET](https://img.shields.io/badge/.NET-11-blue)
 # SentinelFIM
 
 SentinelFIM is a cross-platform File Integrity Monitoring (FIM) platform built with C# and .NET that detects unauthorized file changes through cryptographic integrity verification, baseline analysis, and continuous monitoring.
