@@ -197,6 +197,7 @@ docs/architecture-overview.md
 ## Status
 
 **Version:** 1.0.0
+
 **Status** Maintenance Mode
 
 SentinelFIM 1.0 represents a complete implementation of the original project vision.
