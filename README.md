@@ -155,7 +155,7 @@ cd <your-output-directory>
 
 - Command-Line Interface (CLI)
 - Cross-platform architecture
-- Planned desktop GUI support
+- Linux, Windows, macOS (validated through CI)
 
 ---
 
@@ -173,7 +173,7 @@ docs/Excalidraw/SentinelFIM.excalidraw
 
 SentinelFIM follows a layered architecture that separates monitoring, hashing, persistence, reporting, and presentation concerns into independent components.
 
-The core application logic remains implementation-agnostic while infrastructure components provide monitoring, hashing, storage, and future reporting capabilities through interchangeable implementations.
+The core application logic remains implementation-agnostic while infrastructure components provide monitoring, hashing, storage, and storage capabilities through interchangeable implementations.
 
 This architecture enables long-term growth while maintaining clear separation of concerns and supporting future monitoring technologies, hashing algorithms, export formats, storage providers, and user interfaces.
 
@@ -185,46 +185,24 @@ docs/architecture-overview.md
 
 ---
 
-## Planned Enhancements
-
-### Cloud & Storage
-- Additional baseline formats
-- Additional hash algorithms
-- Additional persistence providers
-- Encrypted baseline storage
-
-### Monitoring
-
-- In-memory monitoring mode
-- Additional monitoring providers
-- Headless daemon/service execution
-
-### Reporting
-
-- Extensible export provider model
-
-### User Experience
-
-- Desktop GUI
-- Enhanced monitoring views
-- Alert management improvements
-- Improved configuration management
-
-### Quality & Testing
+## Quality & Testing
 
 - CI/CD pipeline
 - Automated build validation
 - Expanded integration test coverage
 - Functional testing suite
-- Native AOT evaluation
 
 ---
 
 ## Status
 
 **Version:** 1.0.0
+**Status** Maintenance Mode
 
-SentinelFIM is an actively developed security and systems engineering project focused on file integrity monitoring, tamper detection, and extensible monitoring architectures.
+SentinelFIM 1.0 represents a complete implementation of the original project vision.
+
+Future experimentation, architectural exploration, and advanced monitoring capabilities may be explored through PraxisFIM and the broader Praxis ecosystem.
+
 
 Current Release Highlights
 
